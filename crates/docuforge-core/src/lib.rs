@@ -1,9 +1,12 @@
 //! Application use cases for DocuForge.
 
-use std::path::PathBuf;
+use std::{ops::RangeInclusive, path::PathBuf};
 
 pub use docuforge_jobs::{JobEvent, JobQueue, QueueError};
-use docuforge_pdf::MergeError;
+use docuforge_pdf::{ExtractError, MergeError};
+
+/// Status events for an accepted processing job.
+pub type JobEvents<T> = tokio::sync::mpsc::Receiver<JobEvent<T>>;
 
 /// The result produced by the PDF merge worker.
 pub type MergeResult = Result<usize, MergeError>;
@@ -27,9 +30,19 @@ pub fn start_pdf_merge(
     queue: &JobQueue,
     inputs: Vec<PathBuf>,
     output: PathBuf,
-) -> Result<tokio::sync::mpsc::Receiver<JobEvent<MergeResult>>, StartMergeError> {
+) -> Result<JobEvents<MergeResult>, StartMergeError> {
     if inputs.len() < 2 {
         return Err(MergeError::TooFewInputs.into());
     }
     Ok(queue.submit(move || docuforge_pdf::merge(&inputs, &output))?)
+}
+
+/// Submit an inclusive, one-based page range for background extraction.
+pub fn start_pdf_extract(
+    queue: &JobQueue,
+    input: PathBuf,
+    selection: RangeInclusive<u32>,
+    output: PathBuf,
+) -> Result<JobEvents<Result<usize, ExtractError>>, QueueError> {
+    queue.submit(move || docuforge_pdf::extract_pages(&input, selection, &output))
 }

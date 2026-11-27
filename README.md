@@ -1,8 +1,8 @@
 # DocuForge
 
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
-processing. The desktop app supports local PDF merging. The command-line
-tools support PDF merging and page-range extraction. The desktop app defaults to dark mode and offers a
+processing. The desktop app and command-line tools support local PDF
+merging and page-range extraction. The desktop app defaults to dark mode and offers a
 light theme.
 
 ## Development
@@ -82,7 +82,11 @@ content and resources, while document-level metadata and bookmarks are omitted.
 
 ### Extract a PDF page range
 
-Run the following command with an existing input PDF and a new output path.
+In the desktop app, open **Extract PDF**, choose a source PDF, enter the first
+and last pages, and select **Extract and save**. Page numbers start at 1, and
+both endpoints are included.
+
+From the command line, run the following command with an existing input PDF and a new output path.
 
 ```sh
 cargo run --locked -p docuforge-pdf --bin docuforge-extract -- input.pdf selected.pdf 2 4

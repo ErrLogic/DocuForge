@@ -78,3 +78,36 @@ fn merges_through_the_background_job_and_reports_failure_on_retry() {
             assert_eq!(std::fs::read(output).unwrap(), bytes);
         });
 }
+
+#[test]
+fn extracts_through_the_background_job_and_reports_invalid_ranges() {
+    use docuforge_core::start_pdf_extract;
+
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("source.pdf");
+    let output = directory.path().join("extracted.pdf");
+    write_pdf(&source, 350);
+
+    Builder::new_current_thread()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let queue = JobQueue::default();
+            let mut invalid =
+                start_pdf_extract(&queue, source.clone(), 1..=2, output.clone()).unwrap();
+            assert!(matches!(invalid.recv().await, Some(JobEvent::Processing)));
+            assert!(matches!(
+                invalid.recv().await,
+                Some(JobEvent::Finished(Ok(Err(_))))
+            ));
+            assert!(!output.exists());
+
+            let mut events = start_pdf_extract(&queue, source, 1..=1, output.clone()).unwrap();
+            assert!(matches!(events.recv().await, Some(JobEvent::Processing)));
+            assert!(matches!(
+                events.recv().await,
+                Some(JobEvent::Finished(Ok(Ok(1))))
+            ));
+            assert_eq!(Document::load(output).unwrap().page_iter().count(), 1);
+        });
+}
