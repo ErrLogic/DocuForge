@@ -80,3 +80,44 @@ fn preserves_existing_outputs_and_leaves_no_output_for_invalid_input() {
         assert!(!output.exists());
     }
 }
+
+#[test]
+fn extracts_an_inclusive_range_from_nested_page_trees() {
+    let dir = tempfile::tempdir().unwrap();
+    let originals = [250, 350, 450].map(|width| {
+        let path = dir.path().join(format!("{width}.pdf"));
+        fixture(&path, width, format!("{width} w").as_bytes());
+        path
+    });
+    let source = dir.path().join("source.pdf");
+    let output = dir.path().join("selected.pdf");
+    docuforge_pdf::merge(&originals, &source).unwrap();
+
+    let process = Command::new(env!("CARGO_BIN_EXE_docuforge-extract"))
+        .arg(&source)
+        .arg(&output)
+        .args(["2", "3"])
+        .output()
+        .unwrap();
+    assert!(process.status.success(), "{:?}", process.stderr);
+    assert_eq!(process.stdout.trim_ascii(), b"Wrote 2 pages.");
+
+    let pdf = Document::load(&output).unwrap();
+    let contents: Vec<_> = pdf
+        .page_iter()
+        .map(|page| pdf.get_page_content(page))
+        .collect();
+    assert_eq!(contents.len(), 2);
+    assert_eq!(contents[0].trim_ascii(), b"350 w");
+    assert_eq!(contents[1].trim_ascii(), b"450 w");
+
+    let original = fs::read(&source).unwrap();
+    assert!(docuforge_pdf::extract_pages(&source, 1..=1, &source).is_err());
+    assert_eq!(fs::read(&source).unwrap(), original);
+    let invalid = dir.path().join("invalid-range.pdf");
+    assert!(matches!(
+        docuforge_pdf::extract_pages(&source, 2..=4, &invalid),
+        Err(docuforge_pdf::ExtractError::InvalidRange { pages: 3, .. })
+    ));
+    assert!(!invalid.exists());
+}

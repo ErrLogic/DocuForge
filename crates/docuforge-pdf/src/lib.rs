@@ -1,5 +1,9 @@
 //! Local PDF processing.
 
+mod extract;
+
+pub use extract::{ExtractError, extract_pages};
+
 use std::{
     fs::{self, File},
     io::{self, Read, Seek},
@@ -104,22 +108,22 @@ pub fn merge(inputs: &[PathBuf], output: &Path) -> Result<usize, MergeError> {
     merged.trailer.set("Root", catalog);
     merged.prune_objects();
 
-    let write_error = |source| MergeError::Output {
+    save_new(&mut merged, output).map_err(|source| MergeError::Output {
         path: output.to_path_buf(),
         source,
-    };
+    })?;
+    Ok(total_pages)
+}
+
+fn save_new(document: &mut Document, output: &Path) -> io::Result<()> {
     let directory = output.parent().filter(|path| !path.as_os_str().is_empty());
-    let mut temporary =
-        NamedTempFile::new_in(directory.unwrap_or_else(|| Path::new("."))).map_err(write_error)?;
-    merged
-        .save_to(temporary.as_file_mut())
-        .map_err(write_error)?;
-    temporary.as_file().sync_all().map_err(write_error)?;
+    let mut temporary = NamedTempFile::new_in(directory.unwrap_or_else(|| Path::new(".")))?;
+    document.save_to(temporary.as_file_mut())?;
+    temporary.as_file().sync_all()?;
     temporary
         .persist_noclobber(output)
-        .map_err(|error| write_error(error.error))?;
-
-    Ok(total_pages)
+        .map_err(|error| error.error)?;
+    Ok(())
 }
 
 fn load_source(path: &Path, remaining: &mut u64) -> Result<Document, String> {

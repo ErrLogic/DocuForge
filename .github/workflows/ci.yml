@@ -37,8 +37,8 @@ jobs:
         run: cargo test --locked --workspace
       - name: Build desktop
         run: cargo build --locked --release -p docuforge
-      - name: Build PDF merge command
-        run: cargo build --locked --release -p docuforge-pdf --bin docuforge-merge
+      - name: Build PDF command-line tools
+        run: cargo build --locked --release -p docuforge-pdf --bins
       - name: Upload smoke-test binaries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -47,3 +47,4 @@ jobs:
           path: |
             target/release/docuforge${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-merge${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-extract${{ runner.os == 'Windows' && '.exe' || '' }}

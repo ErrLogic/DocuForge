@@ -1,13 +1,16 @@
 # DocuForge
 
-DocuForge is an offline-first desktop toolkit for PDF, image, and document processing.
-The desktop workspace can merge PDFs and switch between dark and light themes. The default theme is dark.
+DocuForge is an offline-first desktop toolkit for PDF, image, and document
+processing. The desktop app supports local PDF merging. The command-line
+tools support PDF merging and page-range extraction. The desktop app defaults to dark mode and offers a
+light theme.
 
 ## Development
 
 Install Rust through rustup. The workspace uses stable Rust, rustfmt, and Clippy.
 
-- Windows requires the WebView2 Runtime.
+- On Windows, install the Microsoft C++ Build Tools with the Desktop development
+  with C++ workload and the WebView2 Runtime.
 - macOS uses the system WebKit runtime and requires the Xcode Command Line Tools for building.
 - On Debian and Ubuntu, install the native desktop build dependencies:
 
@@ -19,7 +22,7 @@ On Linux, the file dialogs use the desktop XDG portal. Install the portal backen
 
 See the [Dioxus platform setup guide](https://dioxuslabs.com/learn/0.7/getting_started/) for other Linux distributions.
 
-Run the shell from the repository root:
+Run the desktop app from the repository root:
 
 ```sh
 cargo run --locked -p docuforge
@@ -34,9 +37,9 @@ cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 cargo test --locked --workspace
 ```
 
-## Test milestones independently
+## Test the desktop app and CLI
 
-### Desktop shell
+### Desktop launch and theme
 
 Run `cargo run --locked -p docuforge` with the desktop dependencies installed.
 Confirm that the DocuForge window opens in dark mode and that **Light theme**
@@ -73,15 +76,28 @@ cargo run --locked -p docuforge-pdf --bin docuforge-merge -- merged.pdf "first.p
 Use two existing PDFs and a new output path. Open the result in a PDF viewer
 and check that all pages from the first input appear before those from the
 second. Repeating the command with the same output path should fail and leave
-the first result intact. This milestone has a 128 MiB combined input limit.
+the first result intact. PDF merge accepts up to 128 MiB of input in total.
 Encrypted PDFs and interactive forms are rejected. The result carries page
 content and resources, while document-level metadata and bookmarks are omitted.
+
+### Extract a PDF page range
+
+Run the following command with an existing input PDF and a new output path.
+
+```sh
+cargo run --locked -p docuforge-pdf --bin docuforge-extract -- input.pdf selected.pdf 2 4
+```
+
+Open `selected.pdf` and check that it contains source pages 2 through 4 in
+order. Page numbers start at 1, and the endpoints are inclusive. The command
+preserves existing destinations. Run `cargo test --locked -p docuforge-pdf` to
+verify the operation without desktop dependencies.
 
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
 architecture from the run's **Artifacts** section. Extract it and run the
-`docuforge` and `docuforge-merge` binaries (`.exe` on Windows). On macOS and
+`docuforge`, `docuforge-merge`, and `docuforge-extract` binaries (`.exe` on Windows). On macOS and
 Linux, restore executable permission after extraction with
-`chmod +x docuforge docuforge-merge`. The desktop binary still requires its
+`chmod +x docuforge docuforge-merge docuforge-extract`. The desktop binary still requires its
 system WebView runtime.
