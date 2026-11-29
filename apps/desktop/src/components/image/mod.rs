@@ -3,12 +3,12 @@ use std::path::PathBuf;
 use dioxus::prelude::*;
 use docuforge_core::{
     ImageConversion, ImageFormat, ImageMetadata, JobQueue, start_image_batch,
-    start_image_conversion, start_image_inspection,
+    start_image_conversion, start_image_inspection, start_images_to_pdf,
 };
 use rfd::AsyncFileDialog;
 
 use crate::components::common::{
-    Glyph, Icon, JobFeedback, OutputStatus, ToolHero, receive_job, wait_for_job,
+    Glyph, Icon, JobFeedback, OutputStatus, SourceList, ToolHero, receive_job, wait_for_job,
 };
 
 #[component]
@@ -25,6 +25,7 @@ pub fn ConvertPanel() -> Element {
     let mut status = use_signal(OutputStatus::default);
     let queue = use_context::<JobQueue>();
     let info_queue = queue.clone();
+    let pdf_queue = queue.clone();
     let files = sources.read();
     let batch = files.len() > 1;
 
@@ -95,6 +96,7 @@ pub fn ConvertPanel() -> Element {
                     }
                     if batch {
                         p { "{files.len()} images selected" }
+                        SourceList { inputs: sources, unavailable: busy() }
                     } else if let Some(file) = files.first() {
                         p { class: "source-name", title: "{file.display()}",
                             "{file.file_name().unwrap_or(file.as_os_str()).to_string_lossy()}"
@@ -250,6 +252,36 @@ pub fn ConvertPanel() -> Element {
                         },
                         "Convert and save"
                         Icon { glyph: Glyph::Arrow }
+                    }
+                    button {
+                        r#type: "button", class: "button secondary image-pdf-button",
+                        disabled: busy() || files.is_empty(),
+                        onclick: move |_| {
+                            let queue = pdf_queue.clone();
+                            async move {
+                                if *busy.peek() || sources.peek().is_empty() { return; }
+                                let inputs = sources.peek().clone();
+                                busy.set(true);
+                                if let Some(file) = AsyncFileDialog::new()
+                                    .set_title("Save images as PDF")
+                                    .set_file_name("images.pdf")
+                                    .add_filter("PDF", &["pdf"])
+                                    .save_file().await
+                                {
+                                    let output = file.path().to_owned();
+                                    report.write().clear();
+                                    status.set(OutputStatus::Working("Queued"));
+                                    let events = start_images_to_pdf(&queue, inputs, output.clone());
+                                    let result = wait_for_job(events, status, "Creating PDF pages…", |pages| {
+                                        let unit = if pages == 1 { "page" } else { "pages" };
+                                        format!("Saved {pages} {unit} to {}.", output.display())
+                                    }).await;
+                                    status.set(result);
+                                }
+                                busy.set(false);
+                            }
+                        },
+                        "Save images as PDF"
                     }
                     JobFeedback { status }
                     if !report.read().is_empty() {

@@ -157,3 +157,64 @@ fn inspects_metadata_by_signature_and_reports_alpha() {
     assert!(cli.status.success());
     assert!(String::from_utf8_lossy(&cli.stdout).contains("Alpha channel: true"));
 }
+
+#[test]
+fn creates_one_pdf_page_per_image_in_input_order() {
+    let directory = tempfile::tempdir().unwrap();
+    let first = directory.path().join("first.png");
+    let second = directory.path().join("second.png");
+    let output = directory.path().join("images.pdf");
+    RgbaImage::from_pixel(8, 4, Rgba([220, 30, 60, 255]))
+        .save(&first)
+        .unwrap();
+    RgbaImage::from_pixel(4, 8, Rgba([10, 120, 210, 0]))
+        .save(&second)
+        .unwrap();
+
+    let run = Command::new(env!("CARGO_BIN_EXE_docuforge-images-to-pdf"))
+        .args([&output, &second, &first])
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{:?}", run.stderr);
+    let pdf = lopdf::Document::load(&output).unwrap();
+    assert_eq!(pdf.page_iter().count(), 2);
+    for (id, dimensions, color) in pdf
+        .page_iter()
+        .zip([(4, 8), (8, 4)])
+        .zip([[255, 255, 255], [220, 30, 60]])
+        .map(|((id, dimensions), color)| (id, dimensions, color))
+    {
+        let page = pdf.get_dictionary(id).unwrap();
+        let object = page
+            .get(b"Resources")
+            .unwrap()
+            .as_dict()
+            .unwrap()
+            .get(b"XObject")
+            .unwrap()
+            .as_dict()
+            .unwrap()
+            .get(b"Im0")
+            .unwrap()
+            .as_reference()
+            .unwrap();
+        let stream = pdf.get_object(object).unwrap().as_stream().unwrap();
+        assert_eq!(
+            stream.dict.get(b"Width").unwrap().as_i64().unwrap(),
+            dimensions.0
+        );
+        assert_eq!(
+            stream.dict.get(b"Height").unwrap().as_i64().unwrap(),
+            dimensions.1
+        );
+        let pixels = if stream.dict.has(b"Filter") {
+            stream.decompressed_content().unwrap()
+        } else {
+            stream.content.clone()
+        };
+        let (pixels, remainder) = pixels.as_chunks::<3>();
+        assert!(remainder.is_empty());
+        assert!(pixels.iter().all(|pixel| *pixel == color));
+    }
+    assert!(docuforge_image::images_to_pdf(&[first], &output).is_err());
+}

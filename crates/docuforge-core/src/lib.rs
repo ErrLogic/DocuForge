@@ -131,3 +131,12 @@ pub fn start_image_inspection(
 ) -> Result<JobEvents<Result<ImageMetadata, docuforge_image::ImageError>>, QueueError> {
     queue.submit(move || docuforge_image::inspect(&input))
 }
+
+/// Create a PDF from the provided image paths on the shared worker.
+pub fn start_images_to_pdf(
+    queue: &JobQueue,
+    inputs: Vec<PathBuf>,
+    output: PathBuf,
+) -> Result<JobEvents<Result<usize, docuforge_image::ImageError>>, QueueError> {
+    queue.submit(move || docuforge_image::images_to_pdf(&inputs, &output))
+}

@@ -1,3 +1,5 @@
+mod source_list;
+pub use source_list::SourceList;
 mod tool;
 pub use tool::{JobFeedback, OutputStatus, ToolHero, receive_job, wait_for_job};
 

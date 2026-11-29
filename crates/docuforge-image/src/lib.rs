@@ -1,7 +1,9 @@
 //! Offline image conversion with bounded input and no-clobber output.
 
 mod batch;
+mod pdf;
 pub use batch::{BatchError, BatchItem, BatchOutput, convert_batch};
+pub use pdf::images_to_pdf;
 
 use std::{
     fs::{self, File},
@@ -78,6 +80,12 @@ pub enum ImageError {
     /// The encoder could not write the image.
     #[error("cannot encode image: {0}")]
     Encode(#[from] image::ImageError),
+    /// The image selection is too large to assemble into one bounded document.
+    #[error("select 1–64 images with at most 40 million pixels in total")]
+    PdfLimit,
+    /// A PDF page could not be encoded.
+    #[error("cannot encode PDF: {0}")]
+    Pdf(#[from] lopdf::Error),
     /// The destination could not be created.
     #[error("cannot write {path:?}: {source}")]
     Output {

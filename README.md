@@ -178,6 +178,16 @@ EXIF orientation, and whether EXIF data or an ICC profile is present.
 cargo run --locked -p docuforge-image --bin docuforge-image-info -- photo.jpg
 ```
 
+### Combine images into a PDF
+
+In **Convert Image**, select PNG or JPEG images, arrange the list, and choose
+**Save images as PDF**. The result contains one image per A4 page, in the
+displayed order, with transparency composited onto white.
+
+```sh
+cargo run --locked -p docuforge-image --bin docuforge-images-to-pdf -- album.pdf first.png second.jpg
+```
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
@@ -187,7 +197,7 @@ executables have the `.exe` extension. On macOS and Linux, restore executable
 permissions after extraction:
 
 ```sh
-chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch docuforge-image-info
+chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch docuforge-image-info docuforge-images-to-pdf
 ```
 
 The desktop app requires the system WebView runtime. Preview and PNG export

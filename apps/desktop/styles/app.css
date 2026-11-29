@@ -439,3 +439,5 @@ button:active:enabled { transform: translateY(1px); }
 }
 .image-details dt { color: var(--muted); }
 .image-details dd { margin: 0; }
+
+.image-pdf-button { width: 100%; margin-top: .5rem; }
