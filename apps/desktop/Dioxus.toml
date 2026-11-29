@@ -1,3 +1,24 @@
 [application]
 name = "DocuForge"
 default_platform = "desktop"
+
+[bundle]
+identifier = "io.github.errlogic.docuforge"
+publisher = "DocuForge"
+category = "Utility"
+short_description = "Offline PDF, image, and document tools"
+icon = [
+    "assets/icons/32x32.png",
+    "assets/icons/128x128.png",
+    "assets/icons/icon.ico",
+    "assets/icons/icon.icns",
+]
+
+[bundle.deb]
+depends = [
+    "libgtk-3-0t64 | libgtk-3-0",
+    "libwebkit2gtk-4.1-0",
+    "libayatana-appindicator3-1",
+    "libxdo3",
+]
+files = {}

@@ -244,3 +244,18 @@ chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-c
 
 The desktop app requires the system WebView runtime. Preview and PNG export
 require the separately installed PDFium library.
+
+
+### Build installers and publish a release
+
+The **Desktop installers** workflow builds an x64 MSI for Windows, DMGs for
+Intel and Apple silicon Macs, and an x64 DEB for supported Debian/Ubuntu
+systems. Manual workflow runs generate installer artifacts. A matching
+version tag, such as `v0.1.0` for workspace version `0.1.0`, also publishes
+them to GitHub Releases after CI and package validation pass.
+
+The workflow uses Dioxus CLI 0.7.10. Linux packaging requires the desktop
+development libraries listed above. Windows requires the WebView2 Runtime,
+and macOS uses the system WebKit framework. PDFium and LibreOffice Writer
+are optional runtime dependencies installed separately. Signed and notarized
+distribution requires signing credentials. The workflow does not configure them.
