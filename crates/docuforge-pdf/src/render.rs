@@ -148,11 +148,17 @@ pub fn render_page(input: &Path, page: u32) -> Result<PagePreview, RenderError> 
 
 /// Render and save one page as a PNG without replacing an existing destination.
 pub fn export_page_png(input: &Path, page: u32, output: &Path) -> Result<(), RenderError> {
-    let preview = render_page(input, page)?;
-    write_new(output, |file| file.write_all(&preview.png)).map_err(|source| RenderError::Output {
-        path: output.to_path_buf(),
-        source,
-    })
+    render_page(input, page)?.save_png(output)
+}
+
+impl PagePreview {
+    /// Write the already-rendered PNG without replacing an existing destination.
+    pub fn save_png(&self, output: &Path) -> Result<(), RenderError> {
+        write_new(output, |file| file.write_all(&self.png)).map_err(|source| RenderError::Output {
+            path: output.to_path_buf(),
+            source,
+        })
+    }
 }
 
 fn load_pdfium() -> Result<Pdfium, RenderError> {

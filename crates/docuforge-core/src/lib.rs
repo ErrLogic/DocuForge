@@ -3,8 +3,8 @@
 use std::{ops::RangeInclusive, path::PathBuf};
 
 pub use docuforge_jobs::{JobEvent, JobQueue, QueueError};
-pub use docuforge_pdf::PageSelection;
 use docuforge_pdf::{ExtractError, MergeError};
+pub use docuforge_pdf::{PagePreview, PageSelection};
 
 /// Status events for an accepted processing job.
 pub type JobEvents<T> = tokio::sync::mpsc::Receiver<JobEvent<T>>;
@@ -87,4 +87,13 @@ pub fn start_pdf_preview(
     page: u32,
 ) -> Result<JobEvents<Result<docuforge_pdf::PagePreview, docuforge_pdf::RenderError>>, QueueError> {
     queue.submit(move || docuforge_pdf::render_page(&input, page))
+}
+
+/// Save a previously rendered page to a new PNG on the background worker.
+pub fn start_preview_export(
+    queue: &JobQueue,
+    preview: std::sync::Arc<PagePreview>,
+    output: PathBuf,
+) -> Result<JobEvents<Result<(), docuforge_pdf::RenderError>>, QueueError> {
+    queue.submit(move || preview.save_png(&output))
 }

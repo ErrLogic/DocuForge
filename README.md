@@ -131,7 +131,7 @@ cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf optimi
 ### Preview a PDF or export a PNG
 
 **Preview PDF** opens one page at a time with **Previous** and **Next** controls.
-The CLI can export one page as a PNG. Both use the same renderer and fit the
+Select **Save PNG** to export the displayed page. The CLI can also export a page. Both use the same renderer and fit the
 page within 1000 × 1300 pixels while preserving its aspect ratio.
 
 1. Obtain the PDFium Chromium 8125 library for your OS and CPU. Use the non-V8

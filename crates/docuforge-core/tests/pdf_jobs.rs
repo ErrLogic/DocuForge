@@ -177,3 +177,38 @@ fn reports_compression_sizes_through_the_background_job() {
             assert_eq!(Document::load(destination).unwrap().page_iter().count(), 1);
         });
 }
+
+#[test]
+fn exports_the_rendered_snapshot_without_overwriting() {
+    use std::sync::Arc;
+
+    use docuforge_core::{PagePreview, start_preview_export};
+
+    let directory = tempfile::tempdir().unwrap();
+    let output = directory.path().join("snapshot.png");
+    let rendered = Arc::new(PagePreview {
+        png: vec![137, 80, 78, 71, 13, 10, 26, 10],
+        total_pages: 1,
+    });
+    Builder::new_current_thread()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let queue = JobQueue::default();
+            let mut events =
+                start_preview_export(&queue, Arc::clone(&rendered), output.clone()).unwrap();
+            assert!(matches!(events.recv().await, Some(JobEvent::Processing)));
+            assert!(matches!(
+                events.recv().await,
+                Some(JobEvent::Finished(Ok(Ok(()))))
+            ));
+            assert_eq!(std::fs::read(&output).unwrap(), rendered.png);
+
+            let mut retry = start_preview_export(&queue, rendered, output.clone()).unwrap();
+            assert!(matches!(retry.recv().await, Some(JobEvent::Processing)));
+            assert!(matches!(
+                retry.recv().await,
+                Some(JobEvent::Finished(Ok(Err(_))))
+            ));
+        });
+}
