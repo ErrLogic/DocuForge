@@ -1,7 +1,7 @@
-use std::{ops::RangeInclusive, path::PathBuf};
+use std::path::PathBuf;
 
 use dioxus::prelude::*;
-use docuforge_core::{JobQueue, start_pdf_extract};
+use docuforge_core::{JobQueue, PageSelection, start_pdf_selection};
 use rfd::AsyncFileDialog;
 
 use super::{JobFeedback, OutputStatus, ToolHero, choose_source_pdf, wait_for_output};
@@ -10,19 +10,18 @@ use crate::components::common::{Glyph, Icon};
 #[component]
 pub fn ExtractPanel() -> Element {
     let mut source = use_signal(|| None::<PathBuf>);
-    let mut first = use_signal(|| "1".to_owned());
-    let mut last = use_signal(|| "1".to_owned());
+    let mut pages = use_signal(|| "1".to_owned());
     let mut busy = use_signal(|| false);
     let mut status = use_signal(OutputStatus::default);
     let queue = use_context::<JobQueue>();
 
-    let selection = page_range(&first.read(), &last.read());
+    let selection = pages.read().parse::<PageSelection>();
+    let selected_count = selection.as_ref().ok().map(PageSelection::page_count);
     let path = source.read();
-    let can_extract = path.is_some() && selection.is_some() && !busy();
-    let hint = if selection.is_none() {
-        "Enter positive whole numbers. The last page must be at least the first page."
-    } else {
-        "Page numbers start at 1 and both endpoints are included."
+    let can_extract = path.is_some() && selection.is_ok() && !busy();
+    let hint = match &selection {
+        Ok(_) => "Use commas between pages or ranges, for example 1,3-5,8.".to_owned(),
+        Err(error) => error.to_string(),
     };
 
     rsx! {
@@ -30,7 +29,7 @@ pub fn ExtractPanel() -> Element {
             ToolHero {
                 title_id: "extract-title",
                 title: "Extract PDF",
-                description: "Save an inclusive range of pages from a PDF as a new document.",
+                description: "Save selected pages from a PDF as a new document.",
                 glyph: Glyph::Extract,
             }
             div { class: "merge-layout",
@@ -61,27 +60,16 @@ pub fn ExtractPanel() -> Element {
                             "{file.file_name().unwrap_or(file.as_os_str()).to_string_lossy()}"
                         }
                     }
-                    div { class: "page-range",
+                    div { class: "page-range page-selection",
                         label {
-                            "First page"
+                            "Pages to extract"
                             input {
-                                r#type: "number", min: "1", step: "1",
-                                value: "{first}", disabled: busy(),
+                                r#type: "text",
+                                value: "{pages}", disabled: busy(),
+                                aria_invalid: if selection.is_err() { "true" } else { "false" },
                                 aria_describedby: "extract-range-help",
                                 oninput: move |event| {
-                                    first.set(event.value());
-                                    status.set(OutputStatus::Idle);
-                                }
-                            }
-                        }
-                        label {
-                            "Last page"
-                            input {
-                                r#type: "number", min: "1", step: "1",
-                                value: "{last}", disabled: busy(),
-                                aria_describedby: "extract-range-help",
-                                oninput: move |event| {
-                                    last.set(event.value());
+                                    pages.set(event.value());
                                     status.set(OutputStatus::Idle);
                                 }
                             }
@@ -92,8 +80,8 @@ pub fn ExtractPanel() -> Element {
                 section { class: "panel output-panel", aria_labelledby: "extract-output-title",
                     span { class: "output-icon", Icon { glyph: Glyph::Extract } }
                     h2 { id: "extract-output-title", "Extracted document" }
-                    if let Some(range) = selection {
-                        p { "Pages {range.start()}–{range.end()}" }
+                    if let Some(count) = selected_count {
+                        p { "{count} selected. Pages keep their source order." }
                     }
                     button {
                         r#type: "button",
@@ -106,7 +94,7 @@ pub fn ExtractPanel() -> Element {
                                     return;
                                 }
                                 let Some(input) = source.peek().clone() else { return };
-                                let Some(range) = page_range(&first.peek(), &last.peek()) else { return };
+                                let Ok(selection) = pages.peek().parse::<PageSelection>() else { return };
                                 busy.set(true);
                                 if let Some(file) = AsyncFileDialog::new()
                                     .set_title("Save extracted pages")
@@ -117,7 +105,7 @@ pub fn ExtractPanel() -> Element {
                                 {
                                     let output = file.path().to_owned();
                                     status.set(OutputStatus::Working("Queued"));
-                                    let events = start_pdf_extract(&queue, input, range, output.clone());
+                                    let events = start_pdf_selection(&queue, input, selection, output.clone());
                                     let result = wait_for_output(events, &output, status, "Extracting PDF pages…").await;
                                     status.set(result);
                                 }
@@ -132,10 +120,4 @@ pub fn ExtractPanel() -> Element {
             }
         }
     }
-}
-
-fn page_range(first: &str, last: &str) -> Option<RangeInclusive<u32>> {
-    let first = first.parse::<u32>().ok()?;
-    let last = last.parse::<u32>().ok()?;
-    (first > 0 && last >= first).then_some(first..=last)
 }

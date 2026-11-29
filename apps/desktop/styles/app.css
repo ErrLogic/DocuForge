@@ -359,6 +359,8 @@ button:active:enabled { transform: translateY(1px); }
     margin-block: 1rem .65rem;
 }
 
+.page-selection { grid-template-columns: minmax(0, 1fr); }
+
 .page-range label {
     display: grid;
     gap: .4rem;

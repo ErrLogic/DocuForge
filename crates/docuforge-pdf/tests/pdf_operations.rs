@@ -206,3 +206,50 @@ fn lossless_compression_preserves_contents_and_never_overwrites() {
     assert!(docuforge_pdf::compress_pdf(&source, &source).is_err());
     assert_eq!(fs::read(source).unwrap(), original);
 }
+
+#[test]
+fn extracts_disjoint_pages_once_each_in_source_order() {
+    use docuforge_pdf::{ExtractError, PageSelection, extract_selection};
+
+    let directory = tempfile::tempdir().unwrap();
+    let inputs = [100, 200, 300, 400, 500].map(|width| {
+        let path = directory.path().join(format!("{width}.pdf"));
+        fixture(&path, width, format!("{width} w").as_bytes());
+        path
+    });
+    let source = directory.path().join("source.pdf");
+    let output = directory.path().join("selected.pdf");
+    docuforge_pdf::merge(&inputs, &source).unwrap();
+
+    let process = Command::new(env!("CARGO_BIN_EXE_docuforge-extract"))
+        .args([&source, &output])
+        .arg("5, 1-2, 2")
+        .output()
+        .unwrap();
+    assert!(process.status.success(), "{:?}", process.stderr);
+    assert_eq!(process.stdout.trim_ascii(), b"Wrote 3 pages.");
+    let result = Document::load(output).unwrap();
+    let content: Vec<_> = result
+        .page_iter()
+        .map(|id| result.get_page_content(id))
+        .collect();
+    assert_eq!(
+        content
+            .iter()
+            .map(|page| page.trim_ascii())
+            .collect::<Vec<_>>(),
+        [b"100 w", b"200 w", b"500 w"]
+    );
+
+    for invalid in ["", "0", "1,,3", "3-2", "1-2-3", "4294967296"] {
+        assert!(invalid.parse::<PageSelection>().is_err(), "{invalid}");
+    }
+    let large = "1-4294967295,4294967295".parse::<PageSelection>().unwrap();
+    assert_eq!(large.page_count(), u32::MAX);
+    let missing = directory.path().join("out-of-bounds.pdf");
+    assert!(matches!(
+        extract_selection(&source, &large, &missing),
+        Err(ExtractError::InvalidRange { pages: 5, .. })
+    ));
+    assert!(!missing.exists());
+}

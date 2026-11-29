@@ -2,10 +2,12 @@
 
 mod compress;
 mod extract;
+mod selection;
 mod split;
 
 pub use compress::{CompressionError, CompressionOutput, compress_pdf};
-pub use extract::{ExtractError, extract_pages};
+pub use extract::{ExtractError, extract_pages, extract_selection};
+pub use selection::{PageSelection, PageSelectionError};
 pub use split::{SplitError, SplitOutput, split_pdf};
 
 use std::{

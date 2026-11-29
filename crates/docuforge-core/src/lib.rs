@@ -3,6 +3,7 @@
 use std::{ops::RangeInclusive, path::PathBuf};
 
 pub use docuforge_jobs::{JobEvent, JobQueue, QueueError};
+pub use docuforge_pdf::PageSelection;
 use docuforge_pdf::{ExtractError, MergeError};
 
 /// Status events for an accepted processing job.
@@ -67,4 +68,14 @@ pub fn start_pdf_compress(
     QueueError,
 > {
     queue.submit(move || docuforge_pdf::compress_pdf(&input, &output))
+}
+
+/// Submit extraction of distinct, one-based pages in source order.
+pub fn start_pdf_selection(
+    queue: &JobQueue,
+    input: PathBuf,
+    selection: PageSelection,
+    output: PathBuf,
+) -> Result<JobEvents<Result<usize, ExtractError>>, QueueError> {
+    queue.submit(move || docuforge_pdf::extract_selection(&input, &selection, &output))
 }

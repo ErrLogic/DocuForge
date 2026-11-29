@@ -7,7 +7,7 @@ use std::{
 
 use lopdf::{Document, Object, ObjectId, dictionary};
 
-use crate::{MAX_TOTAL_INPUT_BYTES, load_source, save_new};
+use crate::{MAX_TOTAL_INPUT_BYTES, PageSelection, load_source, save_new};
 
 /// A failure while extracting a range of PDF pages.
 #[derive(Debug, thiserror::Error)]
@@ -61,6 +61,33 @@ pub fn extract_pages(
     }
 
     write_page_range(source, root, count, selection, input, output)
+}
+
+/// Extract distinct selected pages in the order they appear in the source PDF.
+///
+/// Numbering starts at one. An existing destination is preserved.
+pub fn extract_selection(
+    input: &Path,
+    selection: &PageSelection,
+    output: &Path,
+) -> Result<usize, ExtractError> {
+    let (source, root, count) = load_page_source(input)?;
+    if let Some((start, end)) = selection.out_of_bounds(count) {
+        return Err(ExtractError::InvalidRange {
+            start,
+            end,
+            pages: count,
+        });
+    }
+
+    write_selected_pages(
+        source,
+        root,
+        count,
+        |page| selection.contains(page),
+        input,
+        output,
+    )
 }
 
 pub(super) fn load_page_source(input: &Path) -> Result<(Document, ObjectId, u32), ExtractError> {
@@ -130,10 +157,28 @@ pub(super) fn load_page_source(input: &Path) -> Result<(Document, ObjectId, u32)
 }
 
 pub(super) fn write_page_range(
-    mut source: Document,
+    source: Document,
     root: ObjectId,
     count: u32,
     selection: RangeInclusive<u32>,
+    input: &Path,
+    output: &Path,
+) -> Result<usize, ExtractError> {
+    write_selected_pages(
+        source,
+        root,
+        count,
+        |page| selection.contains(&page),
+        input,
+        output,
+    )
+}
+
+fn write_selected_pages(
+    mut source: Document,
+    root: ObjectId,
+    count: u32,
+    selected_page: impl Fn(u32) -> bool,
     input: &Path,
     output: &Path,
 ) -> Result<usize, ExtractError> {
@@ -141,9 +186,7 @@ pub(super) fn write_page_range(
         path: input.to_path_buf(),
         reason,
     };
-    let remove: Vec<_> = (1..=count)
-        .filter(|page| !selection.contains(page))
-        .collect();
+    let remove: Vec<_> = (1..=count).filter(|&page| !selected_page(page)).collect();
     let selected = count as usize - remove.len();
     let catalog = source.add_object(dictionary! { "Type" => "Catalog", "Pages" => root });
     source.trailer = dictionary! { "Root" => catalog };

@@ -2,7 +2,7 @@
 
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
 processing. The desktop app and command-line tools support local PDF
-merging, splitting, page-range extraction, and lossless compression. The desktop app defaults to dark mode and offers a
+merging, splitting, selected-page extraction, and lossless compression. The desktop app defaults to dark mode and offers a
 light theme.
 
 ## Development
@@ -80,21 +80,23 @@ the first result intact. PDF merge accepts up to 128 MiB of input in total.
 Encrypted PDFs and interactive forms are rejected. The result carries page
 content and resources, while document-level metadata and bookmarks are omitted.
 
-### Extract a PDF page range
+### Extract selected PDF pages
 
-In the desktop app, open **Extract PDF**, choose a source PDF, enter the first
-and last pages, and select **Extract and save**. Page numbers start at 1, and
-both endpoints are included.
+In the desktop app, open **Extract PDF**, choose a source PDF, and enter pages
+such as `1,3-5,8` or a single range such as `2-4`. Select **Extract and save**.
+Page numbers start at 1. Range endpoints are inclusive, duplicates are combined,
+and output pages follow their source order.
 
 From the command line, run the following command with an existing input PDF and a new output path.
 
 ```sh
-cargo run --locked -p docuforge-pdf --bin docuforge-extract -- input.pdf selected.pdf 2 4
+cargo run --locked -p docuforge-pdf --bin docuforge-extract -- input.pdf selected.pdf "1,3-5,8"
+# A single range can also be passed as two numbers:
+cargo run --locked -p docuforge-pdf --bin docuforge-extract -- input.pdf selected-range.pdf 2 4
 ```
 
-Open `selected.pdf` and check that it contains source pages 2 through 4 in
-order. Page numbers start at 1, and the endpoints are inclusive. The command
-preserves existing destinations. Run `cargo test --locked -p docuforge-pdf` to
+Open the extracted PDF to check its page order. The command preserves existing
+destinations. Run `cargo test --locked -p docuforge-pdf` to
 verify the operation without desktop dependencies.
 
 ### Split a PDF into separate files

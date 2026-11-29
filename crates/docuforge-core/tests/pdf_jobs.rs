@@ -81,7 +81,7 @@ fn merges_through_the_background_job_and_reports_failure_on_retry() {
 
 #[test]
 fn extracts_through_the_background_job_and_reports_invalid_ranges() {
-    use docuforge_core::start_pdf_extract;
+    use docuforge_core::{start_pdf_extract, start_pdf_selection};
 
     let directory = tempfile::tempdir().unwrap();
     let source = directory.path().join("source.pdf");
@@ -102,7 +102,9 @@ fn extracts_through_the_background_job_and_reports_invalid_ranges() {
             ));
             assert!(!output.exists());
 
-            let mut events = start_pdf_extract(&queue, source, 1..=1, output.clone()).unwrap();
+            let selection = "1,1".parse().unwrap();
+            let mut events =
+                start_pdf_selection(&queue, source, selection, output.clone()).unwrap();
             assert!(matches!(events.recv().await, Some(JobEvent::Processing)));
             assert!(matches!(
                 events.recv().await,
