@@ -76,6 +76,9 @@ pub enum RenderError {
         /// Page count in the source PDF.
         actual: u32,
     },
+    /// The combined PNG output exceeded its budget.
+    #[error("PNG export exceeds the combined output limit of 512 MiB")]
+    OutputLimit,
     /// A destination could not be created.
     #[error("cannot write {path:?}: {source}")]
     Output {
@@ -93,18 +96,8 @@ pub enum RenderError {
 pub fn render_page(input: &Path, page: u32) -> Result<PagePreview, RenderError> {
     with_pdf_pages(input, |_, pages, total_pages| {
         let raster = rasterize_page(pages, page, total_pages, (PREVIEW_WIDTH, PREVIEW_HEIGHT))?;
-        let mut png = Cursor::new(Vec::new());
-        raster
-            .image
-            .write_to(&mut png, ImageFormat::Png)
-            .map_err(|error| RenderError::Render {
-                page,
-                reason: error.to_string(),
-            })?;
-        Ok(PagePreview {
-            png: png.into_inner(),
-            total_pages,
-        })
+        let png = encode_png(&raster.image, page)?;
+        Ok(PagePreview { png, total_pages })
     })
 }
 
@@ -186,6 +179,69 @@ pub(super) fn rasterize_page(
             .map_err(|error| render_error(error.to_string()))?,
         width_points: width,
         height_points: height,
+    })
+}
+
+fn encode_png(image: &DynamicImage, page: u32) -> Result<Vec<u8>, RenderError> {
+    let mut png = Cursor::new(Vec::new());
+    image
+        .write_to(&mut png, ImageFormat::Png)
+        .map_err(|error| RenderError::Render {
+            page,
+            reason: error.to_string(),
+        })?;
+    Ok(png.into_inner())
+}
+
+/// The output folder and number of PNGs written in a batch.
+#[derive(Debug)]
+pub struct PageImages {
+    /// Newly created output subfolder.
+    pub directory: PathBuf,
+    /// Number of PNG images written.
+    pub pages: u32,
+}
+
+/// Export every page of a PDF to numbered PNGs in a newly created subfolder.
+///
+/// The source is opened once. A failed batch removes its partial results.
+pub fn export_all_pages_png(input: &Path, destination: &Path) -> Result<PageImages, RenderError> {
+    const MAX_PAGES: u32 = 96;
+    const MAX_BYTES: u64 = 512 * 1024 * 1024;
+    with_pdf_pages(input, |_, pdf, total_pages| {
+        if total_pages > MAX_PAGES {
+            return Err(RenderError::PageLimit {
+                limit: MAX_PAGES,
+                actual: total_pages,
+            });
+        }
+        let directory = tempfile::Builder::new()
+            .prefix("docuforge-png-")
+            .tempdir_in(destination)
+            .map_err(|source| RenderError::Output {
+                path: destination.to_path_buf(),
+                source,
+            })?;
+        let mut bytes = 0;
+        for page in 1..=total_pages {
+            let raster = rasterize_page(pdf, page, total_pages, (PREVIEW_WIDTH, PREVIEW_HEIGHT))?;
+            let png = encode_png(&raster.image, page)?;
+            bytes += png.len() as u64;
+            if bytes > MAX_BYTES {
+                return Err(RenderError::OutputLimit);
+            }
+            let output = directory.path().join(format!("page-{page:03}.png"));
+            write_new(&output, |file| file.write_all(&png)).map_err(|source| {
+                RenderError::Output {
+                    path: output,
+                    source,
+                }
+            })?;
+        }
+        Ok(PageImages {
+            directory: directory.keep(),
+            pages: total_pages,
+        })
     })
 }
 

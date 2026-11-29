@@ -349,3 +349,28 @@ fn lossy_compression_preserves_page_bounds_and_rasterizes_content() {
     let green = pixels.get_pixel(pixels.width() / 2, pixels.height() / 2).0;
     assert!(green[1] > 230 && green[0] < 25 && green[2] < 25);
 }
+
+#[test]
+#[ignore = "requires PDFium 8125; set DOCUFORGE_PDFIUM to its absolute library path"]
+fn exports_all_pages_in_a_new_numbered_png_directory() {
+    let directory = tempfile::tempdir().unwrap();
+    let first = directory.path().join("first.pdf");
+    let second = directory.path().join("second.pdf");
+    let source = directory.path().join("source.pdf");
+    fixture(&first, 250, b"1 0 0 rg 0 0 250 200 re f");
+    fixture(&second, 400, b"0 0 1 rg 0 0 400 200 re f");
+    docuforge_pdf::merge(&[first, second], &source).unwrap();
+
+    let result = docuforge_pdf::export_all_pages_png(&source, directory.path()).unwrap();
+    assert_eq!(result.pages, 2);
+    for (name, expected) in [("page-001.png", [255, 0, 0]), ("page-002.png", [0, 0, 255])] {
+        let image = image::open(result.directory.join(name)).unwrap().to_rgb8();
+        assert_eq!(
+            image.get_pixel(image.width() / 2, image.height() / 2).0,
+            expected
+        );
+    }
+    let retry = docuforge_pdf::export_all_pages_png(&source, directory.path()).unwrap();
+    assert_ne!(retry.directory, result.directory);
+    assert!(result.directory.join("page-001.png").exists());
+}

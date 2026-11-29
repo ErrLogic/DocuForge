@@ -2,7 +2,9 @@ use std::{path::PathBuf, sync::Arc};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use dioxus::prelude::*;
-use docuforge_core::{JobQueue, PagePreview, start_pdf_preview, start_preview_export};
+use docuforge_core::{
+    JobQueue, PagePreview, start_pdf_png_batch, start_pdf_preview, start_preview_export,
+};
 use rfd::AsyncFileDialog;
 
 use super::choose_source_pdf;
@@ -29,6 +31,7 @@ pub fn PreviewPanel() -> Element {
 
     let open_queue = queue.clone();
     let export_queue = queue.clone();
+    let batch_queue = queue.clone();
     let navigate = move |page| {
         let queue = queue.clone();
         async move {
@@ -134,6 +137,32 @@ pub fn PreviewPanel() -> Element {
                                 }
                             },
                             "Save PNG"
+                        }
+                        button {
+                            r#type: "button", class: "button secondary",
+                            disabled: busy(),
+                            onclick: move |_| {
+                                let queue = batch_queue.clone();
+                                async move {
+                                    if *busy.peek() { return; }
+                                    let Some(path) = source.peek().clone() else { return; };
+                                    busy.set(true);
+                                    if let Some(folder) = AsyncFileDialog::new()
+                                        .set_title("Choose the destination for PNG images")
+                                        .pick_folder().await
+                                    {
+                                        status.set(OutputStatus::Working("Queued"));
+                                        let events = start_pdf_png_batch(&queue, path, folder.path().to_owned());
+                                        let result = wait_for_job(events, status, "Exporting pages as PNG…", |result| {
+                                            let unit = if result.pages == 1 { "image" } else { "images" };
+                                            format!("Saved {} {unit} to {}.", result.pages, result.directory.display())
+                                        }).await;
+                                        status.set(result);
+                                    }
+                                    busy.set(false);
+                                }
+                            },
+                            "Save all as PNG"
                         }
                     }
                 }

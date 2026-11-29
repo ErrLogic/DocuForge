@@ -170,3 +170,12 @@ pub fn start_pdf_lossy_compress(
 ) -> Result<JobEvents<Result<CompressionOutput, docuforge_pdf::RenderError>>, QueueError> {
     queue.submit(move || docuforge_pdf::compress_rasterized(&input, &output, quality))
 }
+
+/// Export all pages of a PDF as numbered PNGs on the background worker.
+pub fn start_pdf_png_batch(
+    queue: &JobQueue,
+    input: PathBuf,
+    destination: PathBuf,
+) -> Result<JobEvents<Result<docuforge_pdf::PageImages, docuforge_pdf::RenderError>>, QueueError> {
+    queue.submit(move || docuforge_pdf::export_all_pages_png(&input, &destination))
+}

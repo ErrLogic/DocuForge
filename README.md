@@ -3,7 +3,7 @@
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
 processing. It supports PDF merging, splitting, selected-page extraction,
 and lossless or lossy compression. With PDFium installed, the desktop app can preview
-PDF pages and the CLI can export a single page to PNG. The desktop app
+PDF pages and the CLI can export pages to PNG. The desktop app
 defaults to dark mode and offers a light theme.
 
 ## Development
@@ -141,7 +141,8 @@ cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf smalle
 ### Preview a PDF or export a PNG
 
 **Preview PDF** opens one page at a time with **Previous** and **Next** controls.
-Select **Save PNG** to export the displayed page. The CLI can also export a page. Both use the same renderer and fit the
+Select **Save PNG** to export the displayed page or **Save all as PNG** to
+create a new subfolder with numbered images. The CLI supports both modes. Both use the same renderer and fit the
 page within 1000 × 1300 pixels while preserving its aspect ratio.
 
 1. Obtain the PDFium Chromium 8125 library for your OS and CPU. Use the non-V8
@@ -154,6 +155,7 @@ page within 1000 × 1300 pixels while preserving its aspect ratio.
 ```sh
 export DOCUFORGE_PDFIUM=/absolute/path/to/libpdfium.so
 cargo run --locked -p docuforge-pdf --bin docuforge-render -- input.pdf page.png 2
+cargo run --locked -p docuforge-pdf --bin docuforge-render -- input.pdf output-folder --all
 cargo test --locked -p docuforge-pdf --test pdf_operations rasterizes_the_requested_page -- --ignored
 ```
 
