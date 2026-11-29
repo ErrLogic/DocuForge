@@ -2,7 +2,8 @@ use std::path::PathBuf;
 
 use dioxus::prelude::*;
 use docuforge_core::{
-    ImageConversion, ImageFormat, JobQueue, start_image_batch, start_image_conversion,
+    ImageConversion, ImageFormat, ImageMetadata, JobQueue, start_image_batch,
+    start_image_conversion, start_image_inspection,
 };
 use rfd::AsyncFileDialog;
 
@@ -13,6 +14,7 @@ use crate::components::common::{
 #[component]
 pub fn ConvertPanel() -> Element {
     let mut sources = use_signal(Vec::<PathBuf>::new);
+    let mut metadata = use_signal(|| None::<ImageMetadata>);
     let mut report = use_signal(Vec::<String>::new);
     let mut format = use_signal(|| ImageFormat::Png);
     let mut resize = use_signal(|| false);
@@ -22,6 +24,7 @@ pub fn ConvertPanel() -> Element {
     let mut busy = use_signal(|| false);
     let mut status = use_signal(OutputStatus::default);
     let queue = use_context::<JobQueue>();
+    let info_queue = queue.clone();
     let files = sources.read();
     let batch = files.len() > 1;
 
@@ -77,6 +80,7 @@ pub fn ConvertPanel() -> Element {
                             busy.set(true);
                             if let Some(files) = AsyncFileDialog::new().add_filter("Images", &["png", "jpg", "jpeg"]).pick_files().await {
                                 if files.len() <= 64 {
+                                    metadata.set(None);
                                     sources.set(files.into_iter().map(|file| file.path().to_owned()).collect());
                                     status.set(OutputStatus::Idle);
                                 } else {
@@ -94,6 +98,42 @@ pub fn ConvertPanel() -> Element {
                     } else if let Some(file) = files.first() {
                         p { class: "source-name", title: "{file.display()}",
                             "{file.file_name().unwrap_or(file.as_os_str()).to_string_lossy()}"
+                        }
+                    }
+                    if files.len() == 1 {
+                        button {
+                            r#type: "button", class: "button text-button",
+                            disabled: busy(),
+                            onclick: move |_| {
+                                let queue = info_queue.clone();
+                                async move {
+                                    if *busy.peek() { return; }
+                                    let Some(input) = sources.peek().first().cloned() else { return; };
+                                    busy.set(true);
+                                    status.set(OutputStatus::Working("Queued"));
+                                    let events = start_image_inspection(&queue, input);
+                                    match receive_job(events, status, "Reading image metadata…").await {
+                                        Ok(result) => {
+                                            metadata.set(Some(result));
+                                            status.set(OutputStatus::Idle);
+                                        },
+                                        Err(error) => status.set(OutputStatus::Failed(error)),
+                                    }
+                                    busy.set(false);
+                                }
+                            },
+                            "Inspect metadata"
+                        }
+                        if let Some(info) = metadata.read().as_ref() {
+                            dl { class: "image-details",
+                                dt { "Format" } dd { "{info.format:?}" }
+                                dt { "Dimensions" } dd { "{info.dimensions.width} × {info.dimensions.height}" }
+                                dt { "File size" } dd { "{info.bytes} bytes" }
+                                dt { "Alpha channel" } dd { if info.has_alpha { "Present" } else { "None" } }
+                                dt { "EXIF metadata" } dd { if info.has_exif { "Present" } else { "None" } }
+                                dt { "Orientation" } dd { "{info.orientation}" }
+                                dt { "ICC profile" } dd { if info.has_icc { "Present" } else { "None" } }
+                            }
                         }
                     }
                     div { class: "page-range",

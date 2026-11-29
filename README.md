@@ -170,6 +170,14 @@ each input. The batch CLI uses original dimensions and JPEG quality 85.
 cargo run --locked -p docuforge-image --bin docuforge-image-batch -- output-folder png first.jpg second.jpg
 ```
 
+To inspect a single image, select **Inspect metadata**. DocuForge shows its
+detected format, dimensions before orientation, file size, alpha channel,
+EXIF orientation, and whether EXIF data or an ICC profile is present.
+
+```sh
+cargo run --locked -p docuforge-image --bin docuforge-image-info -- photo.jpg
+```
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
@@ -179,7 +187,7 @@ executables have the `.exe` extension. On macOS and Linux, restore executable
 permissions after extraction:
 
 ```sh
-chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch
+chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch docuforge-image-info
 ```
 
 The desktop app requires the system WebView runtime. Preview and PNG export

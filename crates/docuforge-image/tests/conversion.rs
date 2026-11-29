@@ -133,3 +133,27 @@ fn batch_keeps_successes_and_reports_invalid_inputs() {
     );
     assert_eq!(fs::read_dir(output).unwrap().count(), 1);
 }
+
+#[test]
+fn inspects_metadata_by_signature_and_reports_alpha() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("metadata.jpg");
+    RgbaImage::from_pixel(17, 9, Rgba([220, 100, 40, 130]))
+        .save_with_format(&source, ImageFormat::Png)
+        .unwrap();
+    let info = docuforge_image::inspect(&source).unwrap();
+    assert_eq!(info.format, Format::Png);
+    assert_eq!((info.dimensions.width, info.dimensions.height), (17, 9));
+    assert_eq!(info.bytes as u64, fs::metadata(&source).unwrap().len());
+    assert!(info.has_alpha);
+    assert!(!info.has_exif);
+    assert!(!info.has_icc);
+    assert_eq!(info.orientation, 1);
+
+    let cli = Command::new(env!("CARGO_BIN_EXE_docuforge-image-info"))
+        .arg(source)
+        .output()
+        .unwrap();
+    assert!(cli.status.success());
+    assert!(String::from_utf8_lossy(&cli.stdout).contains("Alpha channel: true"));
+}

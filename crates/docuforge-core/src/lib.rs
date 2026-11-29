@@ -121,3 +121,13 @@ pub fn start_image_batch(
 {
     queue.submit(move || docuforge_image::convert_batch(&inputs, &destination, settings))
 }
+
+pub use docuforge_image::Metadata as ImageMetadata;
+
+/// Inspect the metadata of one image on the background worker.
+pub fn start_image_inspection(
+    queue: &JobQueue,
+    input: PathBuf,
+) -> Result<JobEvents<Result<ImageMetadata, docuforge_image::ImageError>>, QueueError> {
+    queue.submit(move || docuforge_image::inspect(&input))
+}

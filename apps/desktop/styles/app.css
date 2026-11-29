@@ -430,3 +430,12 @@ button:active:enabled { transform: translateY(1px); }
     font-size: .82rem;
     overflow-wrap: anywhere;
 }
+
+.image-details {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: .35rem .9rem;
+    font-size: .84rem;
+}
+.image-details dt { color: var(--muted); }
+.image-details dd { margin: 0; }

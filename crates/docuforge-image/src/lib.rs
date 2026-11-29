@@ -218,3 +218,54 @@ fn write_image(
         .map_err(|error| failure(error.error))?;
     Ok(())
 }
+
+/// Header and metadata information for a supported image.
+#[derive(Debug)]
+pub struct Metadata {
+    /// Detected image encoding.
+    pub format: Format,
+    /// Stored width and height before applying EXIF orientation.
+    pub dimensions: Dimensions,
+    /// Encoded file size in bytes.
+    pub bytes: usize,
+    /// Decoded pixels support an alpha channel.
+    pub has_alpha: bool,
+    /// EXIF metadata is present.
+    pub has_exif: bool,
+    /// EXIF orientation, from 1 to 8.
+    pub orientation: u8,
+    /// An embedded ICC color profile is present.
+    pub has_icc: bool,
+}
+
+/// Inspect an image's metadata without decoding its pixel buffer.
+pub fn inspect(input: &Path) -> Result<Metadata, ImageError> {
+    let (data, encoding) = read_image(input)?;
+    let invalid = |error: image::ImageError| ImageError::Input {
+        path: input.to_path_buf(),
+        reason: error.to_string(),
+    };
+    let mut decoder = image_reader(&data, encoding)
+        .into_decoder()
+        .map_err(invalid)?;
+    let (width, height) = decoder.dimensions();
+    if !valid_size(width, height) || decoder.total_bytes() > DECODE_LIMIT {
+        return Err(ImageError::Size);
+    }
+    let has_exif = decoder.exif_metadata().map_err(invalid)?.is_some();
+    let orientation = decoder.orientation().map_err(invalid)?.to_exif();
+    let has_icc = decoder.icc_profile().map_err(invalid)?.is_some();
+    Ok(Metadata {
+        format: if encoding == ImageFormat::Png {
+            Format::Png
+        } else {
+            Format::Jpeg
+        },
+        dimensions: Dimensions { width, height },
+        bytes: data.len(),
+        has_alpha: decoder.color_type().has_alpha(),
+        has_exif,
+        orientation,
+        has_icc,
+    })
+}

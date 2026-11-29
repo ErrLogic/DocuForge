@@ -53,3 +53,4 @@ jobs:
             target/release/docuforge-render${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-image-convert${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-image-batch${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-image-info${{ runner.os == 'Windows' && '.exe' || '' }}
