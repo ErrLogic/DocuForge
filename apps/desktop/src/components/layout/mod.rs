@@ -10,6 +10,7 @@ pub enum Tool {
     Compress,
     Preview,
     ConvertImage,
+    ConvertDocument,
 }
 
 #[component]
@@ -72,6 +73,16 @@ pub fn AppSidebar(active: Tool, on_select: EventHandler<Tool>) -> Element {
                     onclick: move |_| on_select.call(Tool::ConvertImage),
                     Icon { glyph: Glyph::Image }
                     "Convert Image"
+                }
+            }
+            nav { aria_label: "Document tools",
+                p { class: "nav-label", "Document tools" }
+                button {
+                    r#type: "button", class: "nav-item",
+                    aria_pressed: if active == Tool::ConvertDocument { "true" } else { "false" },
+                    onclick: move |_| on_select.call(Tool::ConvertDocument),
+                    Icon { glyph: Glyph::File }
+                    "Document to PDF"
                 }
             }
             div { class: "privacy",

@@ -140,3 +140,12 @@ pub fn start_images_to_pdf(
 ) -> Result<JobEvents<Result<usize, docuforge_image::ImageError>>, QueueError> {
     queue.submit(move || docuforge_image::images_to_pdf(&inputs, &output))
 }
+
+/// Convert a UTF-8 text document to PDF on the background worker.
+pub fn start_text_to_pdf(
+    queue: &JobQueue,
+    input: PathBuf,
+    output: PathBuf,
+) -> Result<JobEvents<Result<usize, docuforge_document::DocumentError>>, QueueError> {
+    queue.submit(move || docuforge_document::text_to_pdf(&input, &output))
+}

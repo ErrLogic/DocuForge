@@ -38,7 +38,7 @@ jobs:
       - name: Build desktop
         run: cargo build --locked --release -p docuforge
       - name: Build command-line tools
-        run: cargo build --locked --release -p docuforge-pdf -p docuforge-image --bins
+        run: cargo build --locked --release -p docuforge-pdf -p docuforge-image -p docuforge-document --bins
       - name: Upload smoke-test binaries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -55,3 +55,4 @@ jobs:
             target/release/docuforge-image-batch${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-image-info${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-images-to-pdf${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-document-to-pdf${{ runner.os == 'Windows' && '.exe' || '' }}

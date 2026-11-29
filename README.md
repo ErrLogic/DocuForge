@@ -188,16 +188,27 @@ displayed order, with transparency composited onto white.
 cargo run --locked -p docuforge-image --bin docuforge-images-to-pdf -- album.pdf first.png second.jpg
 ```
 
+### Convert plain text to PDF
+
+Open **Document to PDF**, choose a UTF-8 TXT file, and select **Convert and save**.
+DocuForge wraps long lines and creates searchable text using the embedded
+DejaVu Sans Mono font. Unsupported glyphs produce an error. Complex scripts
+that require shaping or bidirectional layout are outside the supported layout.
+
+```sh
+cargo run --locked -p docuforge-document --bin docuforge-document-to-pdf -- notes.txt notes.pdf
+```
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
 architecture from the run's **Artifacts** section. It contains the desktop app
-and CLI tools for PDF and image processing. On Windows, the
+and CLI tools for PDF, image, and document processing. On Windows, the
 executables have the `.exe` extension. On macOS and Linux, restore executable
 permissions after extraction:
 
 ```sh
-chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch docuforge-image-info docuforge-images-to-pdf
+chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch docuforge-image-info docuforge-images-to-pdf docuforge-document-to-pdf
 ```
 
 The desktop app requires the system WebView runtime. Preview and PNG export

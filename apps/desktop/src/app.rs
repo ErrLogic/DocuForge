@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use docuforge_core::JobQueue;
 
 use crate::components::{
+    document::DocumentPanel,
     image::ConvertPanel,
     layout::{AppHeader, AppSidebar, Tool},
     pdf::{CompressPanel, ExtractPanel, MergePanel, PreviewPanel, SplitPanel},
@@ -31,6 +32,7 @@ pub fn App() -> Element {
                     div { hidden: active() != Tool::Compress, CompressPanel {} }
                     div { hidden: active() != Tool::Preview, PreviewPanel {} }
                     div { hidden: active() != Tool::ConvertImage, ConvertPanel {} }
+                    div { hidden: active() != Tool::ConvertDocument, DocumentPanel {} }
                 }
             }
         }

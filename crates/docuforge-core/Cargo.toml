@@ -5,6 +5,7 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+docuforge-document.workspace = true
 docuforge-image.workspace = true
 docuforge-jobs.workspace = true
 docuforge-pdf.workspace = true
