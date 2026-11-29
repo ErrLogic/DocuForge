@@ -4,8 +4,8 @@ use dioxus::prelude::*;
 use docuforge_core::{JobQueue, PageSelection, start_pdf_selection};
 use rfd::AsyncFileDialog;
 
-use super::{JobFeedback, OutputStatus, ToolHero, choose_source_pdf, wait_for_output};
-use crate::components::common::{Glyph, Icon};
+use super::{choose_source_pdf, wait_for_output};
+use crate::components::common::{Glyph, Icon, JobFeedback, OutputStatus, ToolHero};
 
 #[component]
 pub fn ExtractPanel() -> Element {

@@ -1,0 +1,10 @@
+[package]
+name = "docuforge-image"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+image.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true

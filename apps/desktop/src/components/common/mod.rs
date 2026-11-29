@@ -1,3 +1,6 @@
+mod tool;
+pub use tool::{JobFeedback, OutputStatus, ToolHero, receive_job, wait_for_job};
+
 use dioxus::prelude::*;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -9,6 +12,7 @@ pub enum Glyph {
     Compress,
     Preview,
     File,
+    Image,
     Add,
     Up,
     Down,
@@ -35,6 +39,7 @@ pub fn Icon(glyph: Glyph) -> Element {
         Glyph::File => {
             "M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Zm0 0v7h7M8 14h8m-8 3h6"
         }
+        Glyph::Image => "M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5m-5-8h.01",
         Glyph::Add => "M12 5v14M5 12h14",
         Glyph::Up => "m6 15 6-6 6 6",
         Glyph::Down => "m6 9 6 6 6-6",

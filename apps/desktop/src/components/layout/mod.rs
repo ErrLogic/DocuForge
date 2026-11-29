@@ -3,16 +3,17 @@ use dioxus::prelude::*;
 use crate::components::common::{Glyph, Icon};
 
 #[derive(Clone, Copy, PartialEq)]
-pub enum PdfTool {
+pub enum Tool {
     Merge,
     Extract,
     Split,
     Compress,
     Preview,
+    ConvertImage,
 }
 
 #[component]
-pub fn AppSidebar(active: PdfTool, on_select: EventHandler<PdfTool>) -> Element {
+pub fn AppSidebar(active: Tool, on_select: EventHandler<Tool>) -> Element {
     rsx! {
         aside { class: "sidebar",
             div { class: "brand",
@@ -24,42 +25,53 @@ pub fn AppSidebar(active: PdfTool, on_select: EventHandler<PdfTool>) -> Element 
                 button {
                     r#type: "button",
                     class: "nav-item",
-                    aria_pressed: if active == PdfTool::Merge { "true" } else { "false" },
-                    onclick: move |_| on_select.call(PdfTool::Merge),
+                    aria_pressed: if active == Tool::Merge { "true" } else { "false" },
+                    onclick: move |_| on_select.call(Tool::Merge),
                     Icon { glyph: Glyph::Merge }
                     "Merge PDF"
                 }
                 button {
                     r#type: "button",
                     class: "nav-item",
-                    aria_pressed: if active == PdfTool::Extract { "true" } else { "false" },
-                    onclick: move |_| on_select.call(PdfTool::Extract),
+                    aria_pressed: if active == Tool::Extract { "true" } else { "false" },
+                    onclick: move |_| on_select.call(Tool::Extract),
                     Icon { glyph: Glyph::Extract }
                     "Extract PDF"
                 }
                 button {
                     r#type: "button",
                     class: "nav-item",
-                    aria_pressed: if active == PdfTool::Split { "true" } else { "false" },
-                    onclick: move |_| on_select.call(PdfTool::Split),
+                    aria_pressed: if active == Tool::Split { "true" } else { "false" },
+                    onclick: move |_| on_select.call(Tool::Split),
                     Icon { glyph: Glyph::Split }
                     "Split PDF"
                 }
                 button {
                     r#type: "button",
                     class: "nav-item",
-                    aria_pressed: if active == PdfTool::Compress { "true" } else { "false" },
-                    onclick: move |_| on_select.call(PdfTool::Compress),
+                    aria_pressed: if active == Tool::Compress { "true" } else { "false" },
+                    onclick: move |_| on_select.call(Tool::Compress),
                     Icon { glyph: Glyph::Compress }
                     "Compress PDF"
                 }
                 button {
                     r#type: "button",
                     class: "nav-item",
-                    aria_pressed: if active == PdfTool::Preview { "true" } else { "false" },
-                    onclick: move |_| on_select.call(PdfTool::Preview),
+                    aria_pressed: if active == Tool::Preview { "true" } else { "false" },
+                    onclick: move |_| on_select.call(Tool::Preview),
                     Icon { glyph: Glyph::Preview }
                     "Preview PDF"
+                }
+            }
+            nav { aria_label: "Image tools",
+                p { class: "nav-label", "Image tools" }
+                button {
+                    r#type: "button",
+                    class: "nav-item",
+                    aria_pressed: if active == Tool::ConvertImage { "true" } else { "false" },
+                    onclick: move |_| on_select.call(Tool::ConvertImage),
+                    Icon { glyph: Glyph::Image }
+                    "Convert Image"
                 }
             }
             div { class: "privacy",
@@ -74,7 +86,7 @@ pub fn AppSidebar(active: PdfTool, on_select: EventHandler<PdfTool>) -> Element 
 pub fn AppHeader(light_theme: bool, on_toggle_theme: EventHandler<MouseEvent>) -> Element {
     rsx! {
         header { class: "app-header",
-            span { class: "workspace-label", "PDF workspace" }
+            span { class: "workspace-label", "Workspace" }
             button {
                 class: "theme-button",
                 r#type: "button",

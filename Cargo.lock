@@ -1328,12 +1328,22 @@ dependencies = [
 name = "docuforge-core"
 version = "0.1.0"
 dependencies = [
+ "docuforge-image",
  "docuforge-jobs",
  "docuforge-pdf",
  "lopdf",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
+]
+
+[[package]]
+name = "docuforge-image"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "tempfile",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

@@ -4,8 +4,8 @@ use dioxus::prelude::*;
 use docuforge_core::{JobQueue, start_pdf_compress};
 use rfd::AsyncFileDialog;
 
-use super::{JobFeedback, OutputStatus, ToolHero, choose_source_pdf, wait_for_job};
-use crate::components::common::{Glyph, Icon};
+use super::choose_source_pdf;
+use crate::components::common::{Glyph, Icon, JobFeedback, OutputStatus, ToolHero, wait_for_job};
 
 #[component]
 pub fn CompressPanel() -> Element {

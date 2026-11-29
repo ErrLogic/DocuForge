@@ -97,3 +97,16 @@ pub fn start_preview_export(
 ) -> Result<JobEvents<Result<(), docuforge_pdf::RenderError>>, QueueError> {
     queue.submit(move || preview.save_png(&output))
 }
+
+pub use docuforge_image::{Conversion as ImageConversion, Format as ImageFormat};
+
+/// Convert one image on the shared background worker.
+pub fn start_image_conversion(
+    queue: &JobQueue,
+    input: PathBuf,
+    output: PathBuf,
+    settings: ImageConversion,
+) -> Result<JobEvents<Result<docuforge_image::Dimensions, docuforge_image::ImageError>>, QueueError>
+{
+    queue.submit(move || docuforge_image::convert(&input, &output, settings))
+}

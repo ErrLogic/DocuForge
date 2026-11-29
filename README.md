@@ -150,16 +150,28 @@ cargo test --locked -p docuforge-pdf --test pdf_operations rasterizes_the_reques
 In Windows PowerShell, use
 `$env:DOCUFORGE_PDFIUM = 'C:\absolute\path\to\pdfium.dll'`.
 
+### Convert or resize images
+
+Open **Convert Image**, choose a PNG or JPEG, and select the output format.
+**Resize to fit** keeps the aspect ratio within the requested dimensions.
+JPEG quality ranges from 1 to 100. Transparent pixels are composited on white
+for JPEG and retained for PNG. The converter applies EXIF orientation and
+omits metadata and color profiles. For animated PNG, it uses the default image.
+
+```sh
+cargo run --locked -p docuforge-image --bin docuforge-image-convert -- photo.png converted.jpg jpg 1600 1200 85
+```
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
 architecture from the run's **Artifacts** section. It contains the desktop app
-and the merge, extract, split, compress, and render CLI tools. On Windows, the
+and CLI tools for PDF and image processing. On Windows, the
 executables have the `.exe` extension. On macOS and Linux, restore executable
 permissions after extraction:
 
 ```sh
-chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render
+chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert
 ```
 
 The desktop app requires the system WebView runtime. Preview and PNG export
