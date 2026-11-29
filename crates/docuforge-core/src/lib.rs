@@ -110,3 +110,14 @@ pub fn start_image_conversion(
 {
     queue.submit(move || docuforge_image::convert(&input, &output, settings))
 }
+
+/// Convert selected images sequentially on the shared background worker.
+pub fn start_image_batch(
+    queue: &JobQueue,
+    inputs: Vec<PathBuf>,
+    destination: PathBuf,
+    settings: ImageConversion,
+) -> Result<JobEvents<Result<docuforge_image::BatchOutput, docuforge_image::BatchError>>, QueueError>
+{
+    queue.submit(move || docuforge_image::convert_batch(&inputs, &destination, settings))
+}

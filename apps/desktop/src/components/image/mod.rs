@@ -1,14 +1,19 @@
 use std::path::PathBuf;
 
 use dioxus::prelude::*;
-use docuforge_core::{ImageConversion, ImageFormat, JobQueue, start_image_conversion};
+use docuforge_core::{
+    ImageConversion, ImageFormat, JobQueue, start_image_batch, start_image_conversion,
+};
 use rfd::AsyncFileDialog;
 
-use crate::components::common::{Glyph, Icon, JobFeedback, OutputStatus, ToolHero, wait_for_job};
+use crate::components::common::{
+    Glyph, Icon, JobFeedback, OutputStatus, ToolHero, receive_job, wait_for_job,
+};
 
 #[component]
 pub fn ConvertPanel() -> Element {
-    let mut source = use_signal(|| None::<PathBuf>);
+    let mut sources = use_signal(Vec::<PathBuf>::new);
+    let mut report = use_signal(Vec::<String>::new);
     let mut format = use_signal(|| ImageFormat::Png);
     let mut resize = use_signal(|| false);
     let mut width = use_signal(|| "1920".to_owned());
@@ -17,7 +22,8 @@ pub fn ConvertPanel() -> Element {
     let mut busy = use_signal(|| false);
     let mut status = use_signal(OutputStatus::default);
     let queue = use_context::<JobQueue>();
-    let path = source.read();
+    let files = sources.read();
+    let batch = files.len() > 1;
 
     let settings = move || {
         let size = if *resize.peek() {
@@ -50,7 +56,7 @@ pub fn ConvertPanel() -> Element {
             format.read(),
             quality.read(),
         );
-        path.is_some() && settings().is_some() && !busy()
+        !files.is_empty() && settings().is_some() && !busy()
     };
 
     rsx! {
@@ -63,22 +69,29 @@ pub fn ConvertPanel() -> Element {
             }
             div { class: "merge-layout",
                 section { class: "panel files-panel", aria_labelledby: "image-source-title",
-                    div { class: "panel-heading", h2 { id: "image-source-title", "Source image" } }
+                    div { class: "panel-heading", h2 { id: "image-source-title", "Source images" } }
                     button {
                         r#type: "button", class: "button secondary", disabled: busy(),
                         onclick: move |_| async move {
                             if *busy.peek() { return; }
                             busy.set(true);
-                            if let Some(file) = AsyncFileDialog::new().add_filter("Images", &["png", "jpg", "jpeg"]).pick_file().await {
-                                source.set(Some(file.path().to_owned()));
-                                status.set(OutputStatus::Idle);
+                            if let Some(files) = AsyncFileDialog::new().add_filter("Images", &["png", "jpg", "jpeg"]).pick_files().await {
+                                if files.len() <= 64 {
+                                    sources.set(files.into_iter().map(|file| file.path().to_owned()).collect());
+                                    status.set(OutputStatus::Idle);
+                                } else {
+                                    status.set(OutputStatus::Failed("Select at most 64 images.".into()));
+                                }
+                                report.write().clear();
                             }
                             busy.set(false);
                         },
                         Icon { glyph: Glyph::Image }
-                        if path.is_some() { "Change image" } else { "Choose image" }
+                        if files.is_empty() { "Choose images" } else { "Change images" }
                     }
-                    if let Some(file) = path.as_ref() {
+                    if batch {
+                        p { "{files.len()} images selected" }
+                    } else if let Some(file) = files.first() {
                         p { class: "source-name", title: "{file.display()}",
                             "{file.file_name().unwrap_or(file.as_os_str()).to_string_lossy()}"
                         }
@@ -137,7 +150,10 @@ pub fn ConvertPanel() -> Element {
                 }
                 section { class: "panel output-panel", aria_labelledby: "image-output-title",
                     span { class: "output-icon", Icon { glyph: Glyph::Image } }
-                    h2 { id: "image-output-title", "Converted image" }
+                    h2 { id: "image-output-title", if batch { "Converted images" } else { "Converted image" } }
+                    if batch {
+                        p { "Converted files are saved in a new folder." }
+                    }
                     if format() == ImageFormat::Jpeg {
                         p { "Transparent pixels are composited onto white." }
                     }
@@ -147,11 +163,35 @@ pub fn ConvertPanel() -> Element {
                             let queue = queue.clone();
                             async move {
                                 if *busy.peek() { return; }
-                                let Some(input) = source.peek().clone() else { return };
+                                let inputs = sources.peek().clone();
+                                let Some(input) = inputs.first().cloned() else { return };
                                 let Some(settings) = settings() else { return };
                                 let extension = settings.format.extension();
                                 busy.set(true);
-                                if let Some(file) = AsyncFileDialog::new()
+                                if inputs.len() > 1 {
+                                    if let Some(folder) = AsyncFileDialog::new().set_title("Choose the destination for converted images").pick_folder().await {
+                                        report.write().clear();
+                                        status.set(OutputStatus::Working("Queued"));
+                                        let events = start_image_batch(&queue, inputs, folder.path().to_owned(), settings);
+                                        match receive_job(events, status, "Converting images…").await {
+                                            Ok(result) => {
+                                                let lines = result.items.into_iter().map(|item| {
+                                                    let input = item.input.file_name().unwrap_or(item.input.as_os_str()).to_string_lossy();
+                                                    match item.result {
+                                                        Ok((name, _)) => format!("{input} → {name}"),
+                                                        Err(error) => format!("{input}: {error}"),
+                                                    }
+                                                }).collect();
+                                                report.set(lines);
+                                                status.set(match result.directory {
+                                                    Some(folder) => OutputStatus::Saved(format!("Converted files saved to {}.", folder.display())),
+                                                    None => OutputStatus::Failed("None of the selected images could be converted.".into()),
+                                                });
+                                            }
+                                            Err(error) => status.set(OutputStatus::Failed(error)),
+                                        }
+                                    }
+                                } else if let Some(file) = AsyncFileDialog::new()
                                     .set_title("Save converted image")
                                     .set_file_name(format!("converted.{extension}"))
                                     .add_filter("Converted image", &[extension])
@@ -172,6 +212,13 @@ pub fn ConvertPanel() -> Element {
                         Icon { glyph: Glyph::Arrow }
                     }
                     JobFeedback { status }
+                    if !report.read().is_empty() {
+                        ul { class: "batch-report",
+                            for line in report.read().iter() {
+                                li { "{line}" }
+                            }
+                        }
+                    }
                 }
             }
         }

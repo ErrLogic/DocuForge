@@ -85,3 +85,51 @@ fn converts_jpeg_and_png_and_protects_existing_files() {
     ));
     assert!(!missing.exists());
 }
+
+#[test]
+fn batch_keeps_successes_and_reports_invalid_inputs() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("first.png");
+    let broken = dir.path().join("broken.png");
+    RgbaImage::from_pixel(12, 8, Rgba([40, 80, 160, 255]))
+        .save(&source)
+        .unwrap();
+    fs::write(&broken, b"invalid").unwrap();
+    let output = dir.path().join("output");
+    fs::create_dir(&output).unwrap();
+    let settings = Conversion {
+        format: Format::Png,
+        size: None,
+        jpeg_quality: 85,
+    };
+
+    let result = docuforge_image::convert_batch(
+        &[source.clone(), broken.clone(), source],
+        &output,
+        settings,
+    )
+    .unwrap();
+    let folder = result.directory.unwrap();
+    assert!(result.items[0].result.is_ok());
+    assert!(result.items[1].result.is_err());
+    assert!(result.items[2].result.is_ok());
+    assert!(!folder.join("image-002.png").exists());
+    for name in ["image-001.png", "image-003.png"] {
+        assert_eq!(
+            image::open(folder.join(name))
+                .unwrap()
+                .to_rgba8()
+                .get_pixel(0, 0)
+                .0,
+            [40, 80, 160, 255]
+        );
+    }
+
+    assert!(
+        docuforge_image::convert_batch(&[broken], &output, settings)
+            .unwrap()
+            .directory
+            .is_none()
+    );
+    assert_eq!(fs::read_dir(output).unwrap().count(), 1);
+}

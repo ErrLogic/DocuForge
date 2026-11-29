@@ -1,5 +1,8 @@
 //! Offline image conversion with bounded input and no-clobber output.
 
+mod batch;
+pub use batch::{BatchError, BatchItem, BatchOutput, convert_batch};
+
 use std::{
     fs::{self, File},
     io::{self, BufReader, Cursor, Read},

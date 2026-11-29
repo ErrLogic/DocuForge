@@ -162,6 +162,14 @@ omits metadata and color profiles. For animated PNG, it uses the default image.
 cargo run --locked -p docuforge-image --bin docuforge-image-convert -- photo.png converted.jpg jpg 1600 1200 85
 ```
 
+Select multiple images to convert them together with the same settings. The
+app saves successful conversions in a new subfolder and reports the result of
+each input. The batch CLI uses original dimensions and JPEG quality 85.
+
+```sh
+cargo run --locked -p docuforge-image --bin docuforge-image-batch -- output-folder png first.jpg second.jpg
+```
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
@@ -171,7 +179,7 @@ executables have the `.exe` extension. On macOS and Linux, restore executable
 permissions after extraction:
 
 ```sh
-chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert
+chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch
 ```
 
 The desktop app requires the system WebView runtime. Preview and PNG export

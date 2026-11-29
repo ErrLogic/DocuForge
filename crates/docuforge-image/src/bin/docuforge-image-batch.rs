@@ -1,0 +1,55 @@
+use std::{
+    env,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+
+use docuforge_image::{Conversion, Format, convert_batch};
+
+fn main() -> ExitCode {
+    let args: Vec<_> = env::args_os().skip(1).collect();
+    let [folder, format, inputs @ ..] = args.as_slice() else {
+        return usage();
+    };
+    let format = match format.to_str() {
+        Some("png") => Format::Png,
+        Some("jpg" | "jpeg") => Format::Jpeg,
+        _ => return usage(),
+    };
+    let inputs: Vec<PathBuf> = inputs.iter().map(PathBuf::from).collect();
+    let settings = Conversion {
+        format,
+        size: None,
+        jpeg_quality: 85,
+    };
+    let batch = match convert_batch(&inputs, Path::new(folder), settings) {
+        Ok(batch) => batch,
+        Err(error) => {
+            eprintln!("{error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Some(folder) = batch.directory {
+        println!("Output: {}", folder.display());
+    }
+    let mut successful = true;
+    for item in batch.items {
+        match item.result {
+            Ok((name, _)) => println!("{} -> {name}", item.input.display()),
+            Err(error) => {
+                eprintln!("{error}");
+                successful = false;
+            }
+        }
+    }
+    if successful {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+fn usage() -> ExitCode {
+    eprintln!("Usage: docuforge-image-batch OUTPUT_DIRECTORY png|jpg INPUT [INPUT ...]");
+    ExitCode::FAILURE
+}

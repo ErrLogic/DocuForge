@@ -421,3 +421,12 @@ button:active:enabled { transform: translateY(1px); }
 }
 
 .check-setting input { accent-color: var(--accent-fill); }
+
+.batch-report {
+    display: grid;
+    gap: .4rem;
+    padding-inline-start: 1.25rem;
+    color: var(--muted);
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+}
