@@ -1,5 +1,7 @@
+mod compress;
 mod extract;
 mod split;
+pub use compress::CompressPanel;
 pub use extract::ExtractPanel;
 pub use split::SplitPanel;
 
@@ -211,6 +213,15 @@ fn SourceList(mut inputs: Signal<Vec<PathBuf>>, unavailable: bool) -> Element {
             }
         }
     }
+}
+
+async fn choose_source_pdf() -> Option<PathBuf> {
+    AsyncFileDialog::new()
+        .set_title("Choose a source PDF")
+        .add_filter("PDF", &["pdf"])
+        .pick_file()
+        .await
+        .map(|file| file.path().to_owned())
 }
 
 #[component]

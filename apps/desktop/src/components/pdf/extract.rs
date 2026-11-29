@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use docuforge_core::{JobQueue, start_pdf_extract};
 use rfd::AsyncFileDialog;
 
-use super::{JobFeedback, OutputStatus, ToolHero, wait_for_output};
+use super::{JobFeedback, OutputStatus, ToolHero, choose_source_pdf, wait_for_output};
 use crate::components::common::{Glyph, Icon};
 
 #[component]
@@ -47,13 +47,8 @@ pub fn ExtractPanel() -> Element {
                                 return;
                             }
                             busy.set(true);
-                            if let Some(file) = AsyncFileDialog::new()
-                                .set_title("Choose a source PDF")
-                                .add_filter("PDF", &["pdf"])
-                                .pick_file()
-                                .await
-                            {
-                                source.set(Some(file.path().to_owned()));
+                            if let Some(path) = choose_source_pdf().await {
+                                source.set(Some(path));
                                 status.set(OutputStatus::Idle);
                             }
                             busy.set(false);

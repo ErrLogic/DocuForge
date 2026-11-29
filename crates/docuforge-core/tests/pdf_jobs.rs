@@ -142,3 +142,36 @@ fn publishes_split_output_through_the_background_job() {
             assert_eq!(pdf.page_iter().count(), 1);
         });
 }
+
+#[test]
+fn reports_compression_sizes_through_the_background_job() {
+    use docuforge_core::start_pdf_compress;
+
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("source.pdf");
+    let destination = directory.path().join("optimized.pdf");
+    write_pdf(&source, 350);
+
+    Builder::new_current_thread()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut events =
+                start_pdf_compress(&JobQueue::default(), source.clone(), destination.clone())
+                    .unwrap();
+            assert!(matches!(events.recv().await, Some(JobEvent::Processing)));
+            let Some(JobEvent::Finished(Ok(Ok(output)))) = events.recv().await else {
+                panic!("compression did not return its output sizes");
+            };
+            assert_eq!(
+                output.original_bytes,
+                std::fs::metadata(source).unwrap().len()
+            );
+            assert_eq!(
+                output.output_bytes,
+                std::fs::metadata(&destination).unwrap().len()
+            );
+            assert!(output.output_bytes <= output.original_bytes);
+            assert_eq!(Document::load(destination).unwrap().page_iter().count(), 1);
+        });
+}

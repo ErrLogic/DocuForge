@@ -1,8 +1,10 @@
 //! Local PDF processing.
 
+mod compress;
 mod extract;
 mod split;
 
+pub use compress::{CompressionError, CompressionOutput, compress_pdf};
 pub use extract::{ExtractError, extract_pages};
 pub use split::{SplitError, SplitOutput, split_pdf};
 
@@ -118,17 +120,25 @@ pub fn merge(inputs: &[PathBuf], output: &Path) -> Result<usize, MergeError> {
 }
 
 fn save_new(document: &mut Document, output: &Path) -> io::Result<()> {
+    write_new(output, |file| document.save_to(file))
+}
+
+fn write_new<T>(output: &Path, write: impl FnOnce(&mut File) -> io::Result<T>) -> io::Result<T> {
     let directory = output.parent().filter(|path| !path.as_os_str().is_empty());
     let mut temporary = NamedTempFile::new_in(directory.unwrap_or_else(|| Path::new(".")))?;
-    document.save_to(temporary.as_file_mut())?;
+    let result = write(temporary.as_file_mut())?;
     temporary.as_file().sync_all()?;
     temporary
         .persist_noclobber(output)
         .map_err(|error| error.error)?;
-    Ok(())
+    Ok(result)
 }
 
 fn load_source(path: &Path, remaining: &mut u64) -> Result<Document, String> {
+    parse_source(&read_source(path, remaining)?)
+}
+
+fn read_source(path: &Path, remaining: &mut u64) -> Result<Vec<u8>, String> {
     let io_error = |error: io::Error| error.to_string();
     let metadata = fs::symlink_metadata(path).map_err(io_error)?;
     if !metadata.is_file() {
@@ -155,8 +165,12 @@ fn load_source(path: &Path, remaining: &mut u64) -> Result<Document, String> {
     }
     *remaining -= bytes.len() as u64;
 
+    Ok(bytes)
+}
+
+fn parse_source(bytes: &[u8]) -> Result<Document, String> {
     let encrypted = "encrypted PDFs are unsupported";
-    let source = Document::load_mem(&bytes).map_err(|error| match error {
+    let source = Document::load_mem(bytes).map_err(|error| match error {
         lopdf::Error::InvalidPassword => encrypted.into(),
         other => other.to_string(),
     })?;

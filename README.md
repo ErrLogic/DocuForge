@@ -2,7 +2,7 @@
 
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
 processing. The desktop app and command-line tools support local PDF
-merging, splitting, and page-range extraction. The desktop app defaults to dark mode and offers a
+merging, splitting, page-range extraction, and lossless compression. The desktop app defaults to dark mode and offers a
 light theme.
 
 ## Development
@@ -113,11 +113,28 @@ cargo run --locked -p docuforge-pdf --bin docuforge-split -- input.pdf output-fo
 Open each part in order and check that together they contain every source page.
 Each split accepts up to 256 parts and 512 MiB of combined output.
 
+### Compress a PDF without quality loss
+
+In the desktop app, open **Compress PDF**, select a source file, and choose
+**Compress and save**. The result shows the original and saved sizes.
+DocuForge saves an unchanged copy if the optimized file would be as large or
+larger. Encrypted PDFs, digitally signed PDFs, and interactive forms are
+unsupported.
+
+```sh
+cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf optimized.pdf
+```
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
-architecture from the run's **Artifacts** section. Extract it and run the
-`docuforge`, `docuforge-merge`, `docuforge-extract`, and `docuforge-split` binaries (`.exe` on Windows). On macOS and
-Linux, restore executable permission after extraction with
-`chmod +x docuforge docuforge-merge docuforge-extract docuforge-split`. The desktop binary still requires its
-system WebView runtime.
+architecture from the run's **Artifacts** section. It contains the desktop app
+and the merge, extract, split, and compress CLI tools. On Windows, the
+executables have the `.exe` extension. On macOS and Linux, restore executable
+permissions after extraction:
+
+```sh
+chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress
+```
+
+The desktop app requires the system WebView runtime.

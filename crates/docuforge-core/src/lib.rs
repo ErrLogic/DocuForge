@@ -56,3 +56,15 @@ pub fn start_pdf_split(
 ) -> Result<JobEvents<Result<docuforge_pdf::SplitOutput, docuforge_pdf::SplitError>>, QueueError> {
     queue.submit(move || docuforge_pdf::split_pdf(&input, pages_per_file, &destination))
 }
+
+/// Submit lossless PDF compression to the background worker.
+pub fn start_pdf_compress(
+    queue: &JobQueue,
+    input: PathBuf,
+    output: PathBuf,
+) -> Result<
+    JobEvents<Result<docuforge_pdf::CompressionOutput, docuforge_pdf::CompressionError>>,
+    QueueError,
+> {
+    queue.submit(move || docuforge_pdf::compress_pdf(&input, &output))
+}

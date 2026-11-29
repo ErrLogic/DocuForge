@@ -173,3 +173,36 @@ fn splits_into_ordered_parts_and_keeps_the_final_short_group() {
     assert!(docuforge_pdf::split_pdf(&malformed, NonZeroU32::MIN, &destination).is_err());
     assert_eq!(fs::read_dir(destination).unwrap().count(), 2);
 }
+
+#[test]
+fn lossless_compression_preserves_contents_and_never_overwrites() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("source.pdf");
+    let optimized = directory.path().join("optimized.pdf");
+    let second_pass = directory.path().join("second-pass.pdf");
+    let contents = b"0 0 10 10 re f\n".repeat(4096);
+    fixture(&source, 250, &contents);
+    let original = fs::read(&source).unwrap();
+
+    let process = Command::new(env!("CARGO_BIN_EXE_docuforge-compress"))
+        .args([&source, &optimized])
+        .output()
+        .unwrap();
+    assert!(process.status.success(), "{:?}", process.stderr);
+    let optimized_bytes = fs::read(&optimized).unwrap();
+    assert!(optimized_bytes.len() < original.len());
+    let pdf = Document::load(&optimized).unwrap();
+    assert_eq!(pdf.page_iter().count(), 1);
+    let page = pdf.page_iter().next().unwrap();
+    assert_eq!(
+        pdf.get_page_content(page).trim_ascii(),
+        contents.trim_ascii()
+    );
+
+    let result = docuforge_pdf::compress_pdf(&optimized, &second_pass).unwrap();
+    assert_eq!(result.original_bytes, result.output_bytes);
+    assert_eq!(fs::read(second_pass).unwrap(), optimized_bytes);
+
+    assert!(docuforge_pdf::compress_pdf(&source, &source).is_err());
+    assert_eq!(fs::read(source).unwrap(), original);
+}

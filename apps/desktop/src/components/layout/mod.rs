@@ -7,6 +7,7 @@ pub enum PdfTool {
     Merge,
     Extract,
     Split,
+    Compress,
 }
 
 #[component]
@@ -42,6 +43,14 @@ pub fn AppSidebar(active: PdfTool, on_select: EventHandler<PdfTool>) -> Element 
                     onclick: move |_| on_select.call(PdfTool::Split),
                     Icon { glyph: Glyph::Split }
                     "Split PDF"
+                }
+                button {
+                    r#type: "button",
+                    class: "nav-item",
+                    aria_pressed: if active == PdfTool::Compress { "true" } else { "false" },
+                    onclick: move |_| on_select.call(PdfTool::Compress),
+                    Icon { glyph: Glyph::Compress }
+                    "Compress PDF"
                 }
             }
             div { class: "privacy",
