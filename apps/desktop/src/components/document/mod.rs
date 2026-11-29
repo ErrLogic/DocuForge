@@ -19,7 +19,7 @@ pub fn DocumentPanel() -> Element {
             ToolHero {
                 title_id: "document-title",
                 title: "Document to PDF",
-                description: "Save a TXT or Markdown document as a searchable PDF.",
+                description: "Convert TXT, Markdown, DOC, DOCX, or ODT to PDF.",
                 glyph: Glyph::File,
             }
             div { class: "merge-layout",
@@ -30,7 +30,7 @@ pub fn DocumentPanel() -> Element {
                         onclick: move |_| async move {
                             if *busy.peek() { return; }
                             busy.set(true);
-                            if let Some(file) = AsyncFileDialog::new().add_filter("Text documents", &["txt", "md", "markdown"]).pick_file().await {
+                            if let Some(file) = AsyncFileDialog::new().add_filter("Supported documents", &["txt", "md", "markdown", "doc", "docx", "odt"]).pick_file().await {
                                 source.set(Some(file.path().to_owned()));
                                 status.set(OutputStatus::Idle);
                             }
@@ -48,7 +48,7 @@ pub fn DocumentPanel() -> Element {
                 section { class: "panel output-panel", aria_labelledby: "document-output-title",
                     span { class: "output-icon", Icon { glyph: Glyph::File } }
                     h2 { id: "document-output-title", "PDF document" }
-                    p { "Long lines wrap automatically. The font is embedded." }
+                    p { "Office documents require LibreOffice Writer." }
                     button {
                         r#type: "button", class: "button primary",
                         disabled: input.is_none() || busy(),

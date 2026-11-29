@@ -201,6 +201,23 @@ code. Raw HTML is omitted and external resources are never fetched.
 cargo run --locked -p docuforge-document --bin docuforge-document-to-pdf -- notes.txt notes.pdf
 ```
 
+### Convert DOC, DOCX, or ODT with LibreOffice
+
+Install LibreOffice Writer to enable conversion from **Document to PDF** or
+the CLI. DocuForge uses a temporary LibreOffice profile with macros and
+automatic Writer link updates disabled. Conversion has a 45-second timeout.
+Office files with macros or encryption are unsupported. The Linux CI job
+installs LibreOffice Writer for its integration test.
+
+On Linux, DocuForge looks for `soffice` on `PATH`. On Windows and macOS, it
+checks the standard installation location. To use another installation, set
+`DOCUFORGE_LIBREOFFICE` to the absolute path of `soffice` (or `soffice.com` on
+Windows).
+
+```sh
+cargo run --locked -p docuforge-document --bin docuforge-document-to-pdf -- notes.docx notes.pdf
+```
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU

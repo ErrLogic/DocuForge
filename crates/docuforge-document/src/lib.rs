@@ -1,7 +1,9 @@
 //! Local document conversion.
 
 mod markdown;
+mod office;
 pub use markdown::markdown_to_pdf;
+pub use office::office_to_pdf;
 
 use std::{
     fmt::Write as _,
@@ -45,6 +47,9 @@ pub enum DocumentError {
     /// The embedded font could not be read.
     #[error("cannot load the embedded font")]
     Font,
+    /// LibreOffice could not start or convert the document.
+    #[error("LibreOffice conversion failed: {0}")]
+    Office(String),
     /// A PDF object could not be encoded.
     #[error("cannot encode PDF: {0}")]
     Pdf(#[from] lopdf::Error),
@@ -67,7 +72,7 @@ pub fn text_to_pdf(input: &Path, output: &Path) -> Result<usize, DocumentError> 
     write_text_pdf(&text, output)
 }
 
-/// Convert UTF-8 TXT or Markdown selected by its filename extension.
+/// Convert TXT, Markdown, DOC, DOCX, or ODT after validating the file contents.
 pub fn convert_document(input: &Path, output: &Path) -> Result<usize, DocumentError> {
     let extension = input
         .extension()
@@ -76,9 +81,10 @@ pub fn convert_document(input: &Path, output: &Path) -> Result<usize, DocumentEr
     match extension.to_ascii_lowercase().as_str() {
         "txt" => text_to_pdf(input, output),
         "md" | "markdown" => markdown_to_pdf(input, output),
+        "doc" | "docx" | "odt" => office_to_pdf(input, output),
         _ => Err(DocumentError::Input {
             path: input.to_path_buf(),
-            reason: "choose a UTF-8 TXT or Markdown document".into(),
+            reason: "choose a TXT, Markdown, DOC, DOCX, or ODT document".into(),
         }),
     }
 }
