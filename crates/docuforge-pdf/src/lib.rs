@@ -2,11 +2,13 @@
 
 mod compress;
 mod extract;
+mod render;
 mod selection;
 mod split;
 
 pub use compress::{CompressionError, CompressionOutput, compress_pdf};
 pub use extract::{ExtractError, extract_pages, extract_selection};
+pub use render::{PagePreview, RenderError, export_page_png, render_page};
 pub use selection::{PageSelection, PageSelectionError};
 pub use split::{SplitError, SplitOutput, split_pdf};
 

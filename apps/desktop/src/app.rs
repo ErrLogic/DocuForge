@@ -3,7 +3,7 @@ use docuforge_core::JobQueue;
 
 use crate::components::{
     layout::{AppHeader, AppSidebar, PdfTool},
-    pdf::{CompressPanel, ExtractPanel, MergePanel, SplitPanel},
+    pdf::{CompressPanel, ExtractPanel, MergePanel, PreviewPanel, SplitPanel},
 };
 
 #[component]
@@ -28,6 +28,7 @@ pub fn App() -> Element {
                     div { hidden: active() != PdfTool::Extract, ExtractPanel {} }
                     div { hidden: active() != PdfTool::Split, SplitPanel {} }
                     div { hidden: active() != PdfTool::Compress, CompressPanel {} }
+                    div { hidden: active() != PdfTool::Preview, PreviewPanel {} }
                 }
             }
         }

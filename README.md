@@ -1,9 +1,10 @@
 # DocuForge
 
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
-processing. The desktop app and command-line tools support local PDF
-merging, splitting, selected-page extraction, and lossless compression. The desktop app defaults to dark mode and offers a
-light theme.
+processing. It supports PDF merging, splitting, selected-page extraction,
+and lossless compression. With PDFium installed, the desktop app can preview
+PDF pages and the CLI can export a single page to PNG. The desktop app
+defaults to dark mode and offers a light theme.
 
 ## Development
 
@@ -127,16 +128,39 @@ unsupported.
 cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf optimized.pdf
 ```
 
+### Preview a PDF or export a PNG
+
+**Preview PDF** opens one page at a time with **Previous** and **Next** controls.
+The CLI can export one page as a PNG. Both use the same renderer and fit the
+page within 1000 × 1300 pixels while preserving its aspect ratio.
+
+1. Obtain the PDFium Chromium 8125 library for your OS and CPU. Use the non-V8
+   archive. [PDFium binary release](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8125)
+2. Extract the shared library. Set `DOCUFORGE_PDFIUM` to its absolute path
+   before starting DocuForge, or place it beside the executable. The library
+   is named `pdfium.dll` on Windows, `libpdfium.dylib` on macOS, and
+   `libpdfium.so` on Linux.
+
+```sh
+export DOCUFORGE_PDFIUM=/absolute/path/to/libpdfium.so
+cargo run --locked -p docuforge-pdf --bin docuforge-render -- input.pdf page.png 2
+cargo test --locked -p docuforge-pdf --test pdf_operations rasterizes_the_requested_page -- --ignored
+```
+
+In Windows PowerShell, use
+`$env:DOCUFORGE_PDFIUM = 'C:\absolute\path\to\pdfium.dll'`.
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
 architecture from the run's **Artifacts** section. It contains the desktop app
-and the merge, extract, split, and compress CLI tools. On Windows, the
+and the merge, extract, split, compress, and render CLI tools. On Windows, the
 executables have the `.exe` extension. On macOS and Linux, restore executable
 permissions after extraction:
 
 ```sh
-chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress
+chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render
 ```
 
-The desktop app requires the system WebView runtime.
+The desktop app requires the system WebView runtime. Preview and PNG export
+require the separately installed PDFium library.

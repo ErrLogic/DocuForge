@@ -21,3 +21,7 @@ rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] 
 docuforge-core = { path = "crates/docuforge-core" }
 docuforge-jobs = { path = "crates/docuforge-jobs" }
 docuforge-pdf = { path = "crates/docuforge-pdf" }
+
+pdfium-render = { version = "=0.9.6", default-features = false, features = ["pdfium_8125", "image_025", "thread_safe"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+base64 = "0.22"

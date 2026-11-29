@@ -1,8 +1,10 @@
 mod compress;
 mod extract;
+mod preview;
 mod split;
 pub use compress::CompressPanel;
 pub use extract::ExtractPanel;
+pub use preview::PreviewPanel;
 pub use split::SplitPanel;
 
 use std::{
@@ -276,29 +278,30 @@ async fn wait_for_output(
 
 async fn wait_for_job<T>(
     events: Result<JobEvents<Result<T, impl Display>>, impl Display>,
-    mut status: Signal<OutputStatus>,
+    status: Signal<OutputStatus>,
     working_message: &'static str,
     saved_message: impl FnOnce(T) -> String,
 ) -> OutputStatus {
-    let mut events = match events {
-        Ok(events) => events,
-        Err(error) => return OutputStatus::Failed(format!("Could not start. {error}")),
-    };
+    match receive_job(events, status, working_message).await {
+        Ok(result) => OutputStatus::Saved(saved_message(result)),
+        Err(error) => OutputStatus::Failed(error),
+    }
+}
+
+async fn receive_job<T>(
+    events: Result<JobEvents<Result<T, impl Display>>, impl Display>,
+    mut status: Signal<OutputStatus>,
+    working_message: &'static str,
+) -> Result<T, String> {
+    let mut events = events.map_err(|error| format!("Could not start. {error}"))?;
     while let Some(event) = events.recv().await {
         match event {
             JobEvent::Processing => status.set(OutputStatus::Working(working_message)),
-            JobEvent::Finished(Ok(Ok(result))) => {
-                return OutputStatus::Saved(saved_message(result));
-            }
-            JobEvent::Finished(Ok(Err(error))) => {
-                return OutputStatus::Failed(format!("Could not save PDF. {error}"));
-            }
-            JobEvent::Finished(Err(error)) => {
-                return OutputStatus::Failed(format!("Could not save PDF. {error}"));
-            }
+            JobEvent::Finished(Ok(result)) => return result.map_err(|error| error.to_string()),
+            JobEvent::Finished(Err(error)) => return Err(error.to_string()),
         }
     }
-    OutputStatus::Failed("The job ended without a result.".into())
+    Err("The job ended without a result.".into())
 }
 
 #[derive(Default)]

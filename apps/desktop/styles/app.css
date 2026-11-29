@@ -383,3 +383,31 @@ button:active:enabled { transform: translateY(1px); }
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
+
+.preview-panel { margin-top: 1rem; }
+
+.preview-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+    color: var(--muted);
+    font-size: .86rem;
+}
+
+.preview-sheet {
+    display: grid;
+    justify-items: center;
+    margin-top: 1rem;
+    padding: clamp(.5rem, 2vw, 1rem);
+    border: 1px solid var(--border);
+    border-radius: .9rem;
+    background: var(--surface-raised);
+}
+
+.preview-sheet img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    background: white;
+}

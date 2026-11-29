@@ -8,6 +8,7 @@ pub enum PdfTool {
     Extract,
     Split,
     Compress,
+    Preview,
 }
 
 #[component]
@@ -51,6 +52,14 @@ pub fn AppSidebar(active: PdfTool, on_select: EventHandler<PdfTool>) -> Element 
                     onclick: move |_| on_select.call(PdfTool::Compress),
                     Icon { glyph: Glyph::Compress }
                     "Compress PDF"
+                }
+                button {
+                    r#type: "button",
+                    class: "nav-item",
+                    aria_pressed: if active == PdfTool::Preview { "true" } else { "false" },
+                    onclick: move |_| on_select.call(PdfTool::Preview),
+                    Icon { glyph: Glyph::Preview }
+                    "Preview PDF"
                 }
             }
             div { class: "privacy",

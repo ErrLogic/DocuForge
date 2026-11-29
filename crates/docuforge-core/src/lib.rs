@@ -79,3 +79,12 @@ pub fn start_pdf_selection(
 ) -> Result<JobEvents<Result<usize, ExtractError>>, QueueError> {
     queue.submit(move || docuforge_pdf::extract_selection(&input, &selection, &output))
 }
+
+/// Submit rasterization of one PDF page to the background worker.
+pub fn start_pdf_preview(
+    queue: &JobQueue,
+    input: PathBuf,
+    page: u32,
+) -> Result<JobEvents<Result<docuforge_pdf::PagePreview, docuforge_pdf::RenderError>>, QueueError> {
+    queue.submit(move || docuforge_pdf::render_page(&input, page))
+}

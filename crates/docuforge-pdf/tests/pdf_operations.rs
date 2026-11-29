@@ -253,3 +253,62 @@ fn extracts_disjoint_pages_once_each_in_source_order() {
     ));
     assert!(!missing.exists());
 }
+
+#[test]
+#[ignore = "requires PDFium 8125; set DOCUFORGE_PDFIUM to its absolute library path"]
+fn rasterizes_the_requested_page_and_exports_png_without_overwriting() {
+    let directory = tempfile::tempdir().unwrap();
+    let first = directory.path().join("first.pdf");
+    let second = directory.path().join("second.pdf");
+    let source = directory.path().join("source.pdf");
+    let output = directory.path().join("page.png");
+    fixture(&first, 250, b"1 0 0 rg 0 0 250 200 re f");
+    fixture(&second, 400, b"0 1 0 rg 0 0 400 200 re f");
+    docuforge_pdf::merge(&[first, second], &source).unwrap();
+
+    let preview = docuforge_pdf::render_page(&source, 1).unwrap();
+    assert_eq!(preview.total_pages, 2);
+    let first = image::load_from_memory(&preview.png).unwrap().to_rgb8();
+    assert_eq!(
+        *first.get_pixel(first.width() / 2, first.height() / 2),
+        image::Rgb([255, 0, 0])
+    );
+
+    let command = || {
+        Command::new(env!("CARGO_BIN_EXE_docuforge-render"))
+            .args([&source, &output])
+            .arg("2")
+            .output()
+            .unwrap()
+    };
+    let run = command();
+    assert!(run.status.success(), "{:?}", run.stderr);
+    let bytes = fs::read(&output).unwrap();
+    let second = image::load_from_memory(&bytes).unwrap().to_rgb8();
+    assert_eq!(second.dimensions(), (1000, 500));
+    assert_eq!(*second.get_pixel(500, 250), image::Rgb([0, 255, 0]));
+    assert!(!command().status.success());
+    assert_eq!(fs::read(output).unwrap(), bytes);
+    assert!(matches!(
+        docuforge_pdf::render_page(&source, 3),
+        Err(docuforge_pdf::RenderError::PageOutOfBounds { page: 3, total: 2 })
+    ));
+}
+
+#[test]
+fn png_export_reports_missing_pdfium_without_creating_output() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("source.pdf");
+    let output = directory.path().join("page.png");
+    fixture(&source, 250, b"0 0 10 10 re f");
+
+    let result = Command::new(env!("CARGO_BIN_EXE_docuforge-render"))
+        .env("DOCUFORGE_PDFIUM", directory.path().join("missing-library"))
+        .args([&source, &output])
+        .arg("1")
+        .output()
+        .unwrap();
+    assert!(!result.status.success());
+    assert!(String::from_utf8_lossy(&result.stderr).contains("PDFium is unavailable"));
+    assert!(!output.exists());
+}

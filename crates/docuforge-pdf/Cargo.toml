@@ -5,6 +5,8 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+pdfium-render.workspace = true
+image.workspace = true
 lopdf.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true

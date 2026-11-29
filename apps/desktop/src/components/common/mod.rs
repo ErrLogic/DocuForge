@@ -7,6 +7,7 @@ pub enum Glyph {
     Extract,
     Split,
     Compress,
+    Preview,
     File,
     Add,
     Up,
@@ -28,6 +29,9 @@ pub fn Icon(glyph: Glyph) -> Element {
         }
         Glyph::Split => "M12 20v-7a6 6 0 0 0-6-6H3m9 6a6 6 0 0 1 6-6h3M7 3 3 7l4 4m10-8 4 4-4 4",
         Glyph::Compress => "M4 4l5 5M4 9h5V4m11 0-5 5m0-5v5h5M4 20l5-5m-5 0h5v5m11 0-5-5m0 5v-5h5",
+        Glyph::Preview => {
+            "M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Zm13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z"
+        }
         Glyph::File => {
             "M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Zm0 0v7h7M8 14h8m-8 3h6"
         }
