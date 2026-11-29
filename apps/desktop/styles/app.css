@@ -5,6 +5,11 @@
 }
 
 * { box-sizing: border-box; }
+html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
 body { margin: 0; }
 
 .app {
@@ -31,7 +36,9 @@ body { margin: 0; }
     --radius: 1.25rem;
     display: grid;
     grid-template-columns: 13rem minmax(0, 1fr);
-    min-height: 100vh;
+    height: 100vh;
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
     background: var(--canvas);
     color: var(--text);
 }
@@ -153,7 +160,20 @@ button:focus-visible, a:focus-visible {
     font-size: .8rem;
 }
 .theme-button:hover, .secondary:hover:enabled, .icon-button:hover:enabled { background: var(--tint); color: var(--accent); }
-.workspace { max-width: 85rem; margin-inline: auto; padding: var(--gutter); }
+.main-column {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+}
+.workspace {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding: var(--gutter);
+}
+.workspace > div { max-width: 85rem; margin-inline: auto; }
 
 .hero {
     position: relative;
@@ -309,7 +329,10 @@ button:active:enabled { transform: translateY(1px); }
     .merge-layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-    .app { display: block; }
+    .app {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
     .sidebar { flex-direction: row; align-items: center; justify-content: space-between; gap: .5rem; padding: .65rem var(--gutter); border-inline-end: 0; border-bottom: 1px solid var(--border); }
     .sidebar nav { display: flex; gap: .25rem; }
     .sidebar .nav-item { width: auto; margin: 0; }
