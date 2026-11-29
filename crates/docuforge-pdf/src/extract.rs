@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use lopdf::{Object, dictionary};
+use lopdf::{Document, Object, ObjectId, dictionary};
 
 use crate::{MAX_TOTAL_INPUT_BYTES, load_source, save_new};
 
@@ -51,17 +51,7 @@ pub fn extract_pages(
     selection: RangeInclusive<u32>,
     output: &Path,
 ) -> Result<usize, ExtractError> {
-    let invalid = |reason| ExtractError::Input {
-        path: input.to_path_buf(),
-        reason,
-    };
-    let mut budget = MAX_TOTAL_INPUT_BYTES;
-    let mut source = load_source(input, &mut budget).map_err(invalid)?;
-    let pages = source.get_pages();
-    let count = pages.len() as u32;
-    if count == 0 {
-        return Err(invalid("the document contains no readable pages".into()));
-    }
+    let (source, root, count) = load_page_source(input)?;
     if selection.is_empty() || *selection.start() == 0 || *selection.end() > count {
         return Err(ExtractError::InvalidRange {
             start: *selection.start(),
@@ -70,6 +60,21 @@ pub fn extract_pages(
         });
     }
 
+    write_page_range(source, root, count, selection, input, output)
+}
+
+pub(super) fn load_page_source(input: &Path) -> Result<(Document, ObjectId, u32), ExtractError> {
+    let invalid = |reason| ExtractError::Input {
+        path: input.to_path_buf(),
+        reason,
+    };
+    let mut budget = MAX_TOTAL_INPUT_BYTES;
+    let source = load_source(input, &mut budget).map_err(invalid)?;
+    let pages = source.get_pages();
+    let count = pages.len() as u32;
+    if count == 0 {
+        return Err(invalid("the document contains no readable pages".into()));
+    }
     let root = source
         .catalog()
         .and_then(|catalog| catalog.get(b"Pages"))
@@ -121,12 +126,25 @@ pub fn extract_pages(
         }
     }
 
-    let remove: Vec<_> = pages
-        .keys()
-        .copied()
+    Ok((source, root, count))
+}
+
+pub(super) fn write_page_range(
+    mut source: Document,
+    root: ObjectId,
+    count: u32,
+    selection: RangeInclusive<u32>,
+    input: &Path,
+    output: &Path,
+) -> Result<usize, ExtractError> {
+    let invalid = |reason| ExtractError::Input {
+        path: input.to_path_buf(),
+        reason,
+    };
+    let remove: Vec<_> = (1..=count)
         .filter(|page| !selection.contains(page))
         .collect();
-    let selected = pages.len() - remove.len();
+    let selected = count as usize - remove.len();
     let catalog = source.add_object(dictionary! { "Type" => "Catalog", "Pages" => root });
     source.trailer = dictionary! { "Root" => catalog };
     source.delete_pages(&remove);

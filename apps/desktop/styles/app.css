@@ -334,7 +334,7 @@ button:active:enabled { transform: translateY(1px); }
         grid-template-rows: auto minmax(0, 1fr);
     }
     .sidebar { flex-direction: row; align-items: center; justify-content: space-between; gap: .5rem; padding: .65rem var(--gutter); border-inline-end: 0; border-bottom: 1px solid var(--border); }
-    .sidebar nav { display: flex; gap: .25rem; }
+    .sidebar nav { display: flex; flex-wrap: wrap; gap: .25rem; }
     .sidebar .nav-item { width: auto; margin: 0; }
     .sidebar .nav-label, .sidebar .privacy { display: none; }
     .app-header { min-height: 3.4rem; }

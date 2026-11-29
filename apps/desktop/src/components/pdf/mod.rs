@@ -1,5 +1,7 @@
 mod extract;
+mod split;
 pub use extract::ExtractPanel;
+pub use split::SplitPanel;
 
 use std::{
     fmt::Display,
@@ -251,8 +253,21 @@ fn JobFeedback(status: Signal<OutputStatus>) -> Element {
 async fn wait_for_output(
     events: Result<JobEvents<Result<usize, impl Display>>, impl Display>,
     output: &Path,
+    status: Signal<OutputStatus>,
+    working_message: &'static str,
+) -> OutputStatus {
+    wait_for_job(events, status, working_message, |pages| {
+        let unit = if pages == 1 { "page" } else { "pages" };
+        format!("Saved {pages} {unit} to {}.", output.display())
+    })
+    .await
+}
+
+async fn wait_for_job<T>(
+    events: Result<JobEvents<Result<T, impl Display>>, impl Display>,
     mut status: Signal<OutputStatus>,
     working_message: &'static str,
+    saved_message: impl FnOnce(T) -> String,
 ) -> OutputStatus {
     let mut events = match events {
         Ok(events) => events,
@@ -261,12 +276,8 @@ async fn wait_for_output(
     while let Some(event) = events.recv().await {
         match event {
             JobEvent::Processing => status.set(OutputStatus::Working(working_message)),
-            JobEvent::Finished(Ok(Ok(pages))) => {
-                let unit = if pages == 1 { "page" } else { "pages" };
-                return OutputStatus::Saved(format!(
-                    "Saved {pages} {unit} to {}.",
-                    output.display()
-                ));
+            JobEvent::Finished(Ok(Ok(result))) => {
+                return OutputStatus::Saved(saved_message(result));
             }
             JobEvent::Finished(Ok(Err(error))) => {
                 return OutputStatus::Failed(format!("Could not save PDF. {error}"));

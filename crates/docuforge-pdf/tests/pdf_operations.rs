@@ -121,3 +121,55 @@ fn extracts_an_inclusive_range_from_nested_page_trees() {
     ));
     assert!(!invalid.exists());
 }
+
+#[test]
+fn splits_into_ordered_parts_and_keeps_the_final_short_group() {
+    use std::num::NonZeroU32;
+
+    let dir = tempfile::tempdir().unwrap();
+    let inputs = [250, 350, 450].map(|width| {
+        let path = dir.path().join(format!("{width}.pdf"));
+        fixture(&path, width, format!("{width} w").as_bytes());
+        path
+    });
+    let source = dir.path().join("source.pdf");
+    docuforge_pdf::merge(&inputs, &source).unwrap();
+    let destination = dir.path().join("output");
+    fs::create_dir(&destination).unwrap();
+    let process = Command::new(env!("CARGO_BIN_EXE_docuforge-split"))
+        .args([&source, &destination])
+        .arg("2")
+        .output()
+        .unwrap();
+    assert!(process.status.success(), "{:?}", process.stderr);
+    let first_dir = fs::read_dir(&destination)
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    for (name, expected) in [
+        ("part-001.pdf", &[b"250 w".as_slice(), b"350 w"][..]),
+        ("part-002.pdf", &[b"450 w".as_slice()][..]),
+    ] {
+        let pdf = Document::load(first_dir.join(name)).unwrap();
+        let contents: Vec<_> = pdf.page_iter().map(|id| pdf.get_page_content(id)).collect();
+        assert_eq!(
+            contents
+                .iter()
+                .map(|page| page.trim_ascii())
+                .collect::<Vec<_>>(),
+            expected
+        );
+    }
+    let again =
+        docuforge_pdf::split_pdf(&source, NonZeroU32::new(2).unwrap(), &destination).unwrap();
+    assert_eq!(again.parts, 2);
+    assert_ne!(again.directory, first_dir);
+    assert!(first_dir.join("part-001.pdf").is_file());
+
+    let malformed = dir.path().join("invalid.pdf");
+    fs::write(&malformed, b"%PDF-1.7\nmalformed").unwrap();
+    assert!(docuforge_pdf::split_pdf(&malformed, NonZeroU32::MIN, &destination).is_err());
+    assert_eq!(fs::read_dir(destination).unwrap().count(), 2);
+}

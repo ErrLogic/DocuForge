@@ -1,8 +1,10 @@
 //! Local PDF processing.
 
 mod extract;
+mod split;
 
 pub use extract::{ExtractError, extract_pages};
+pub use split::{SplitError, SplitOutput, split_pdf};
 
 use std::{
     fs::{self, File},

@@ -46,3 +46,13 @@ pub fn start_pdf_extract(
 ) -> Result<JobEvents<Result<usize, ExtractError>>, QueueError> {
     queue.submit(move || docuforge_pdf::extract_pages(&input, selection, &output))
 }
+
+/// Submit a split into consecutive groups in a new output directory.
+pub fn start_pdf_split(
+    queue: &JobQueue,
+    input: PathBuf,
+    pages_per_file: std::num::NonZeroU32,
+    destination: PathBuf,
+) -> Result<JobEvents<Result<docuforge_pdf::SplitOutput, docuforge_pdf::SplitError>>, QueueError> {
+    queue.submit(move || docuforge_pdf::split_pdf(&input, pages_per_file, &destination))
+}

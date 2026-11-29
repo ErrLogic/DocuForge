@@ -111,3 +111,34 @@ fn extracts_through_the_background_job_and_reports_invalid_ranges() {
             assert_eq!(Document::load(output).unwrap().page_iter().count(), 1);
         });
 }
+
+#[test]
+fn publishes_split_output_through_the_background_job() {
+    use std::num::NonZeroU32;
+
+    use docuforge_core::start_pdf_split;
+
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("source.pdf");
+    write_pdf(&source, 350);
+
+    Builder::new_current_thread()
+        .build()
+        .unwrap()
+        .block_on(async {
+            let mut events = start_pdf_split(
+                &JobQueue::default(),
+                source,
+                NonZeroU32::MIN,
+                directory.path().to_path_buf(),
+            )
+            .unwrap();
+            assert!(matches!(events.recv().await, Some(JobEvent::Processing)));
+            let Some(JobEvent::Finished(Ok(Ok(output)))) = events.recv().await else {
+                panic!("split did not return its output directory");
+            };
+            assert_eq!(output.parts, 1);
+            let pdf = Document::load(output.directory.join("part-001.pdf")).unwrap();
+            assert_eq!(pdf.page_iter().count(), 1);
+        });
+}

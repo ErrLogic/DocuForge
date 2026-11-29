@@ -6,6 +6,7 @@ use crate::components::common::{Glyph, Icon};
 pub enum PdfTool {
     Merge,
     Extract,
+    Split,
 }
 
 #[component]
@@ -33,6 +34,14 @@ pub fn AppSidebar(active: PdfTool, on_select: EventHandler<PdfTool>) -> Element 
                     onclick: move |_| on_select.call(PdfTool::Extract),
                     Icon { glyph: Glyph::Extract }
                     "Extract PDF"
+                }
+                button {
+                    r#type: "button",
+                    class: "nav-item",
+                    aria_pressed: if active == PdfTool::Split { "true" } else { "false" },
+                    onclick: move |_| on_select.call(PdfTool::Split),
+                    Icon { glyph: Glyph::Split }
+                    "Split PDF"
                 }
             }
             div { class: "privacy",

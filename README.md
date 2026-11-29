@@ -2,7 +2,7 @@
 
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
 processing. The desktop app and command-line tools support local PDF
-merging and page-range extraction. The desktop app defaults to dark mode and offers a
+merging, splitting, and page-range extraction. The desktop app defaults to dark mode and offers a
 light theme.
 
 ## Development
@@ -97,11 +97,27 @@ order. Page numbers start at 1, and the endpoints are inclusive. The command
 preserves existing destinations. Run `cargo test --locked -p docuforge-pdf` to
 verify the operation without desktop dependencies.
 
+### Split a PDF into separate files
+
+In the desktop app, open **Split PDF**, choose a source PDF, enter the number
+of pages per file, and select **Split and save**. Choose an existing folder.
+DocuForge creates a new subfolder containing `part-001.pdf`, `part-002.pdf`,
+and so on. The last part can contain fewer pages.
+
+The equivalent CLI command splits a PDF into groups of two pages.
+
+```sh
+cargo run --locked -p docuforge-pdf --bin docuforge-split -- input.pdf output-folder 2
+```
+
+Open each part in order and check that together they contain every source page.
+Each split accepts up to 256 parts and 512 MiB of combined output.
+
 ### GitHub Actions binaries
 
 For a successful CI run, download the artifact matching your OS and CPU
 architecture from the run's **Artifacts** section. Extract it and run the
-`docuforge`, `docuforge-merge`, and `docuforge-extract` binaries (`.exe` on Windows). On macOS and
+`docuforge`, `docuforge-merge`, `docuforge-extract`, and `docuforge-split` binaries (`.exe` on Windows). On macOS and
 Linux, restore executable permission after extraction with
-`chmod +x docuforge docuforge-merge docuforge-extract`. The desktop binary still requires its
+`chmod +x docuforge docuforge-merge docuforge-extract docuforge-split`. The desktop binary still requires its
 system WebView runtime.

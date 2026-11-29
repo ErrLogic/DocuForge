@@ -48,3 +48,4 @@ jobs:
             target/release/docuforge${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-merge${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-extract${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-split${{ runner.os == 'Windows' && '.exe' || '' }}
