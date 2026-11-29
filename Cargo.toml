@@ -27,7 +27,7 @@ docuforge-jobs = { path = "crates/docuforge-jobs" }
 docuforge-pdf = { path = "crates/docuforge-pdf" }
 
 pdfium-render = { version = "=0.9.6", default-features = false, features = ["pdfium_8125", "image_025", "thread_safe"] }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif"] }
 base64 = "0.22"
 ttf-parser = "0.25"
 pulldown-cmark = { version = "0.13", default-features = false }

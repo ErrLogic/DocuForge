@@ -11,10 +11,11 @@ fn main() -> ExitCode {
     let [folder, format, inputs @ ..] = args.as_slice() else {
         return usage();
     };
-    let format = match format.to_str() {
-        Some("png") => Format::Png,
-        Some("jpg" | "jpeg") => Format::Jpeg,
-        _ => return usage(),
+    let Some(format) = format
+        .to_str()
+        .and_then(|value| value.parse::<Format>().ok())
+    else {
+        return usage();
     };
     let inputs: Vec<PathBuf> = inputs.iter().map(PathBuf::from).collect();
     let settings = Conversion {
@@ -50,6 +51,8 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("Usage: docuforge-image-batch OUTPUT_DIRECTORY png|jpg INPUT [INPUT ...]");
+    eprintln!(
+        "Usage: docuforge-image-batch OUTPUT_DIRECTORY png|jpg|webp|bmp|gif INPUT [INPUT ...]"
+    );
     ExitCode::FAILURE
 }

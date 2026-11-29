@@ -218,3 +218,61 @@ fn creates_one_pdf_page_per_image_in_input_order() {
     }
     assert!(docuforge_image::images_to_pdf(&[first], &output).is_err());
 }
+
+#[test]
+fn converts_webp_bmp_and_gif_and_uses_only_the_first_animation_frame() {
+    let directory = tempfile::tempdir().unwrap();
+    let gif = directory.path().join("animated.gif");
+    let source = fs::File::create(&gif).unwrap();
+    let mut encoder = image::codecs::gif::GifEncoder::new(source);
+    for color in [[240, 30, 50, 255], [20, 80, 240, 255]] {
+        let pixels = RgbaImage::from_pixel(16, 16, Rgba(color));
+        encoder.encode_frame(image::Frame::new(pixels)).unwrap();
+    }
+    drop(encoder);
+    assert_eq!(docuforge_image::inspect(&gif).unwrap().format, Format::Gif);
+    let webp = directory.path().join("first.webp");
+    let bmp = directory.path().join("first.bmp");
+    let converted_gif = directory.path().join("first-only.gif");
+    let settings = Conversion {
+        format: Format::WebP,
+        size: None,
+        jpeg_quality: 85,
+    };
+    convert(&gif, &webp, settings).unwrap();
+    convert(
+        &webp,
+        &bmp,
+        Conversion {
+            format: Format::Bmp,
+            ..settings
+        },
+    )
+    .unwrap();
+    convert(
+        &bmp,
+        &converted_gif,
+        Conversion {
+            format: Format::Gif,
+            ..settings
+        },
+    )
+    .unwrap();
+
+    for (file, format) in [
+        (webp, Format::WebP),
+        (bmp, Format::Bmp),
+        (converted_gif.clone(), Format::Gif),
+    ] {
+        assert_eq!(docuforge_image::inspect(&file).unwrap().format, format);
+        assert_eq!(
+            image::open(file).unwrap().to_rgba8().get_pixel(8, 8).0,
+            [240, 30, 50, 255]
+        );
+    }
+    let gif = image::codecs::gif::GifDecoder::new(std::io::BufReader::new(
+        fs::File::open(converted_gif).unwrap(),
+    ))
+    .unwrap();
+    assert_eq!(image::AnimationDecoder::into_frames(gif).count(), 1);
+}

@@ -98,7 +98,7 @@ pub fn start_preview_export(
     queue.submit(move || preview.save_png(&output))
 }
 
-pub use docuforge_image::{Conversion as ImageConversion, Format as ImageFormat};
+pub use docuforge_image::{Conversion as ImageConversion, Format as ImageFormat, INPUT_EXTENSIONS};
 
 /// Convert one image on the shared background worker.
 pub fn start_image_conversion(

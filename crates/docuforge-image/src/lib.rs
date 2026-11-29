@@ -26,6 +26,12 @@ pub enum Format {
     Png,
     /// JPEG with transparency composited onto white.
     Jpeg,
+    /// Lossless WebP.
+    WebP,
+    /// RGB bitmap with transparency composited onto white.
+    Bmp,
+    /// Single-frame GIF with palette quantization.
+    Gif,
 }
 
 impl Format {
@@ -34,9 +40,31 @@ impl Format {
         match self {
             Self::Png => "png",
             Self::Jpeg => "jpg",
+            Self::WebP => "webp",
+            Self::Bmp => "bmp",
+            Self::Gif => "gif",
         }
     }
 }
+
+impl std::str::FromStr for Format {
+    type Err = ImageError;
+
+    /// Parse an output format by its common extension.
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value.to_ascii_lowercase().as_str() {
+            "png" => Ok(Self::Png),
+            "jpg" | "jpeg" => Ok(Self::Jpeg),
+            "webp" => Ok(Self::WebP),
+            "bmp" => Ok(Self::Bmp),
+            "gif" => Ok(Self::Gif),
+            _ => Err(ImageError::Format),
+        }
+    }
+}
+
+/// Filename extensions shown by native image dialogs.
+pub const INPUT_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "gif"];
 
 /// Settings for converting one image.
 #[derive(Clone, Copy, Debug)]
@@ -69,6 +97,9 @@ pub enum ImageError {
         /// The reason the image could not be read.
         reason: String,
     },
+    /// The selected image format is unavailable.
+    #[error("choose PNG, JPEG, WebP, BMP, or GIF")]
+    Format,
     /// The requested dimensions exceed the output limits.
     #[error(
         "dimensions must be between 1 and {MAX_DIMENSION} pixels per side and at most {PIXEL_LIMIT} pixels total"
@@ -96,10 +127,10 @@ pub enum ImageError {
     },
 }
 
-/// Convert a JPEG or PNG by file signature and publish a new image.
+/// Convert a supported image by file signature and publish a new image.
 ///
 /// EXIF orientation is applied before resizing. Metadata and color profiles are
-/// omitted. For animated PNG, the encoder receives the default image only.
+/// omitted. Animated images use the first/default frame.
 pub fn convert(
     input: &Path,
     output: &Path,
@@ -121,6 +152,14 @@ pub fn convert(
     write_image(output, |file| {
         match settings.format {
             Format::Png => image.write_to(file, ImageFormat::Png)?,
+            Format::WebP => {
+                DynamicImage::ImageRgba8(image.to_rgba8()).write_to(file, ImageFormat::WebP)?
+            }
+            Format::Bmp => DynamicImage::ImageRgb8(white_background(&image))
+                .write_to(file, ImageFormat::Bmp)?,
+            Format::Gif => {
+                DynamicImage::ImageRgba8(image.to_rgba8()).write_to(file, ImageFormat::Gif)?
+            }
             Format::Jpeg => {
                 let flattened = white_background(&image);
                 image::codecs::jpeg::JpegEncoder::new_with_quality(file, settings.jpeg_quality)
@@ -157,8 +196,17 @@ fn read_image(input: &Path) -> Result<(Vec<u8>, ImageFormat), ImageError> {
         return Err(invalid("image exceeds 64 MiB".into()));
     }
     let format = image::guess_format(&data).map_err(|error| invalid(error.to_string()))?;
-    if !matches!(format, ImageFormat::Png | ImageFormat::Jpeg) {
-        return Err(invalid("only PNG and JPEG input is supported".into()));
+    if !matches!(
+        format,
+        ImageFormat::Png
+            | ImageFormat::Jpeg
+            | ImageFormat::WebP
+            | ImageFormat::Bmp
+            | ImageFormat::Gif
+    ) {
+        return Err(invalid(
+            "only PNG, JPEG, WebP, BMP, and GIF input is supported".into(),
+        ));
     }
     Ok((data, format))
 }
@@ -264,10 +312,13 @@ pub fn inspect(input: &Path) -> Result<Metadata, ImageError> {
     let orientation = decoder.orientation().map_err(invalid)?.to_exif();
     let has_icc = decoder.icc_profile().map_err(invalid)?.is_some();
     Ok(Metadata {
-        format: if encoding == ImageFormat::Png {
-            Format::Png
-        } else {
-            Format::Jpeg
+        format: match encoding {
+            ImageFormat::Png => Format::Png,
+            ImageFormat::Jpeg => Format::Jpeg,
+            ImageFormat::WebP => Format::WebP,
+            ImageFormat::Bmp => Format::Bmp,
+            ImageFormat::Gif => Format::Gif,
+            _ => return Err(ImageError::Format),
         },
         dimensions: Dimensions { width, height },
         bytes: data.len(),

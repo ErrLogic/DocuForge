@@ -166,11 +166,12 @@ In Windows PowerShell, use
 
 ### Convert or resize images
 
-Open **Convert Image**, choose a PNG or JPEG, and select the output format.
+Open **Convert Image**, choose an image, and select PNG, JPEG, WebP, BMP, or GIF.
 **Resize to fit** keeps the aspect ratio within the requested dimensions.
-JPEG quality ranges from 1 to 100. Transparent pixels are composited on white
-for JPEG and retained for PNG. The converter applies EXIF orientation and
-omits metadata and color profiles. For animated PNG, it uses the default image.
+JPEG quality ranges from 1 to 100. JPEG and BMP composite transparent pixels on white. PNG and lossless WebP
+retain transparency. GIF uses a limited color palette. Animated files use
+the first or default frame. The converter applies EXIF orientation and omits
+metadata and color profiles.
 
 ```sh
 cargo run --locked -p docuforge-image --bin docuforge-image-convert -- photo.png converted.jpg jpg 1600 1200 85
@@ -194,7 +195,7 @@ cargo run --locked -p docuforge-image --bin docuforge-image-info -- photo.jpg
 
 ### Combine images into a PDF
 
-In **Convert Image**, select PNG or JPEG images, arrange the list, and choose
+In **Convert Image**, select images in a supported format, arrange the list, and choose
 **Save images as PDF**. The result contains one image per A4 page, in the
 displayed order, with transparency composited onto white.
 

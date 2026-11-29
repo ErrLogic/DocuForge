@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use dioxus::prelude::*;
 use docuforge_core::{
-    ImageConversion, ImageFormat, ImageMetadata, JobQueue, start_image_batch,
+    INPUT_EXTENSIONS, ImageConversion, ImageFormat, ImageMetadata, JobQueue, start_image_batch,
     start_image_conversion, start_image_inspection, start_images_to_pdf,
 };
 use rfd::AsyncFileDialog;
@@ -68,7 +68,7 @@ pub fn ConvertPanel() -> Element {
             ToolHero {
                 title_id: "image-convert-title",
                 title: "Convert Image",
-                description: "Convert PNG and JPEG images, with optional resizing.",
+                description: "Convert PNG, JPEG, WebP, BMP, and GIF images.",
                 glyph: Glyph::Image,
             }
             div { class: "merge-layout",
@@ -79,7 +79,7 @@ pub fn ConvertPanel() -> Element {
                         onclick: move |_| async move {
                             if *busy.peek() { return; }
                             busy.set(true);
-                            if let Some(files) = AsyncFileDialog::new().add_filter("Images", &["png", "jpg", "jpeg"]).pick_files().await {
+                            if let Some(files) = AsyncFileDialog::new().add_filter("Images", INPUT_EXTENSIONS).pick_files().await {
                                 if files.len() <= 64 {
                                     metadata.set(None);
                                     sources.set(files.into_iter().map(|file| file.path().to_owned()).collect());
@@ -144,11 +144,16 @@ pub fn ConvertPanel() -> Element {
                             select {
                                 value: format().extension(), disabled: busy(),
                                 onchange: move |event| {
-                                    format.set(if event.value() == "jpg" { ImageFormat::Jpeg } else { ImageFormat::Png });
+                                    if let Ok(selected) = event.value().parse::<ImageFormat>() {
+                                        format.set(selected);
+                                    }
                                     status.set(OutputStatus::Idle);
                                 },
                                 option { value: "png", "PNG" }
                                 option { value: "jpg", "JPEG" }
+                                option { value: "webp", "WebP" }
+                                option { value: "bmp", "BMP" }
+                                option { value: "gif", "GIF" }
                             }
                         }
                         if format() == ImageFormat::Jpeg {
@@ -196,8 +201,10 @@ pub fn ConvertPanel() -> Element {
                     if batch {
                         p { "Converted files are saved in a new folder." }
                     }
-                    if format() == ImageFormat::Jpeg {
+                    if matches!(format(), ImageFormat::Jpeg | ImageFormat::Bmp) {
                         p { "Transparent pixels are composited onto white." }
+                    } else if format() == ImageFormat::Gif {
+                        p { "GIF uses one frame and a limited color palette." }
                     }
                     button {
                         r#type: "button", class: "button primary", disabled: !ready,

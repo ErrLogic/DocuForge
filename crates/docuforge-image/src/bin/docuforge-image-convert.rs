@@ -7,10 +7,11 @@ fn main() -> ExitCode {
     let [input, output, format, settings @ ..] = args.as_slice() else {
         return usage();
     };
-    let format = match format.to_str() {
-        Some("png") => Format::Png,
-        Some("jpg" | "jpeg") => Format::Jpeg,
-        _ => return usage(),
+    let Some(format) = format
+        .to_str()
+        .and_then(|value| value.parse::<Format>().ok())
+    else {
+        return usage();
     };
     let parsed = || match settings {
         [] => Some((None, 85)),
@@ -48,7 +49,7 @@ fn main() -> ExitCode {
 
 fn usage() -> ExitCode {
     eprintln!(
-        "Usage: docuforge-image-convert INPUT OUTPUT png|jpg [MAX_WIDTH MAX_HEIGHT JPEG_QUALITY]"
+        "Usage: docuforge-image-convert INPUT OUTPUT png|jpg|webp|bmp|gif [MAX_WIDTH MAX_HEIGHT JPEG_QUALITY]"
     );
     ExitCode::FAILURE
 }
