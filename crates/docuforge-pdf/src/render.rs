@@ -5,8 +5,8 @@ use std::{
     sync::Mutex,
 };
 
-use image::ImageFormat;
-use pdfium_render::prelude::{PdfRenderConfig, Pdfium};
+use image::{DynamicImage, ImageFormat};
+use pdfium_render::prelude::{PdfPages, PdfRenderConfig, Pdfium};
 
 use crate::{MAX_TOTAL_INPUT_BYTES, read_source, write_new};
 
@@ -65,6 +65,17 @@ pub enum RenderError {
         /// Rendering failure.
         reason: String,
     },
+    /// Invalid compression quality.
+    #[error("JPEG quality must be between 1 and 100")]
+    Quality,
+    /// The document is too large for the chosen raster operation.
+    #[error("the operation supports at most {limit} pages (document has {actual})")]
+    PageLimit {
+        /// Maximum supported page count.
+        limit: u32,
+        /// Page count in the source PDF.
+        actual: u32,
+    },
     /// A destination could not be created.
     #[error("cannot write {path:?}: {source}")]
     Output {
@@ -80,6 +91,27 @@ pub enum RenderError {
 /// PDFium is loaded from the absolute `DOCUFORGE_PDFIUM` path or beside the
 /// executable. The source PDF remains local and untouched.
 pub fn render_page(input: &Path, page: u32) -> Result<PagePreview, RenderError> {
+    with_pdf_pages(input, |_, pages, total_pages| {
+        let raster = rasterize_page(pages, page, total_pages, (PREVIEW_WIDTH, PREVIEW_HEIGHT))?;
+        let mut png = Cursor::new(Vec::new());
+        raster
+            .image
+            .write_to(&mut png, ImageFormat::Png)
+            .map_err(|error| RenderError::Render {
+                page,
+                reason: error.to_string(),
+            })?;
+        Ok(PagePreview {
+            png: png.into_inner(),
+            total_pages,
+        })
+    })
+}
+
+pub(super) fn with_pdf_pages<T>(
+    input: &Path,
+    use_pages: impl FnOnce(&[u8], &PdfPages<'_>, u32) -> Result<T, RenderError>,
+) -> Result<T, RenderError> {
     let input_error = |reason| RenderError::Input {
         path: input.to_path_buf(),
         reason,
@@ -106,6 +138,21 @@ pub fn render_page(input: &Path, page: u32) -> Result<PagePreview, RenderError> 
     if total_pages == 0 {
         return Err(input_error("the document has no pages".into()));
     }
+    use_pages(&data, pages, total_pages)
+}
+
+pub(super) struct RasterPage {
+    pub image: DynamicImage,
+    pub width_points: f32,
+    pub height_points: f32,
+}
+
+pub(super) fn rasterize_page(
+    pages: &PdfPages<'_>,
+    page: u32,
+    total_pages: u32,
+    maximum: (i32, i32),
+) -> Result<RasterPage, RenderError> {
     if page == 0 || page > total_pages {
         return Err(RenderError::PageOutOfBounds {
             page,
@@ -122,27 +169,23 @@ pub fn render_page(input: &Path, page: u32) -> Result<PagePreview, RenderError> 
     if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
         return Err(render_error("invalid page dimensions".into()));
     }
-    let scale = (f64::from(PREVIEW_WIDTH) / f64::from(width))
-        .min(f64::from(PREVIEW_HEIGHT) / f64::from(height));
-    let width = (f64::from(width) * scale)
+    let scale =
+        (f64::from(maximum.0) / f64::from(width)).min(f64::from(maximum.1) / f64::from(height));
+    let pixel_width = (f64::from(width) * scale)
         .round()
-        .clamp(1.0, f64::from(PREVIEW_WIDTH)) as i32;
-    let height = (f64::from(height) * scale)
+        .clamp(1.0, f64::from(maximum.0)) as i32;
+    let pixel_height = (f64::from(height) * scale)
         .round()
-        .clamp(1.0, f64::from(PREVIEW_HEIGHT)) as i32;
+        .clamp(1.0, f64::from(maximum.1)) as i32;
     let bitmap = source_page
-        .render_with_config(&PdfRenderConfig::new().set_fixed_size(width, height))
+        .render_with_config(&PdfRenderConfig::new().set_fixed_size(pixel_width, pixel_height))
         .map_err(|error| render_error(error.to_string()))?;
-    let mut png = Cursor::new(Vec::new());
-    bitmap
-        .as_image()
-        .map_err(|error| render_error(error.to_string()))?
-        .write_to(&mut png, ImageFormat::Png)
-        .map_err(|error| render_error(error.to_string()))?;
-
-    Ok(PagePreview {
-        png: png.into_inner(),
-        total_pages,
+    Ok(RasterPage {
+        image: bitmap
+            .as_image()
+            .map_err(|error| render_error(error.to_string()))?,
+        width_points: width,
+        height_points: height,
     })
 }
 

@@ -312,3 +312,40 @@ fn png_export_reports_missing_pdfium_without_creating_output() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("PDFium is unavailable"));
     assert!(!output.exists());
 }
+
+#[test]
+#[ignore = "requires PDFium 8125; set DOCUFORGE_PDFIUM to its absolute library path"]
+fn lossy_compression_preserves_page_bounds_and_rasterizes_content() {
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("large.pdf");
+    let output = directory.path().join("lossy.pdf");
+    let drawing = [
+        b"0 1 0 rg\n".as_slice(),
+        &b"0 0 250 200 re f\n".repeat(8192),
+    ]
+    .concat();
+    fixture(&source, 250, &drawing);
+
+    let run = Command::new(env!("CARGO_BIN_EXE_docuforge-compress"))
+        .args([&source, &output])
+        .args(["--lossy", "55"])
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{:?}", run.stderr);
+    assert!(fs::metadata(&output).unwrap().len() < fs::metadata(&source).unwrap().len());
+    let pdf = Document::load(&output).unwrap();
+    let page = pdf.page_iter().next().unwrap();
+    let bounds = pdf
+        .get_dictionary(page)
+        .unwrap()
+        .get(b"MediaBox")
+        .unwrap()
+        .as_array()
+        .unwrap();
+    assert_eq!(bounds[2].as_float().unwrap(), 250.0);
+    assert_eq!(bounds[3].as_float().unwrap(), 200.0);
+    let preview = docuforge_pdf::render_page(&output, 1).unwrap();
+    let pixels = image::load_from_memory(&preview.png).unwrap().to_rgb8();
+    let green = pixels.get_pixel(pixels.width() / 2, pixels.height() / 2).0;
+    assert!(green[1] > 230 && green[0] < 25 && green[2] < 25);
+}

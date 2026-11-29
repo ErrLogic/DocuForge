@@ -158,3 +158,15 @@ pub fn start_document_conversion(
 ) -> Result<JobEvents<Result<usize, docuforge_document::DocumentError>>, QueueError> {
     queue.submit(move || docuforge_document::convert_document(&input, &output))
 }
+
+pub use docuforge_pdf::CompressionOutput;
+
+/// Rasterize and compress PDF pages using the requested JPEG quality.
+pub fn start_pdf_lossy_compress(
+    queue: &JobQueue,
+    input: PathBuf,
+    output: PathBuf,
+    quality: u8,
+) -> Result<JobEvents<Result<CompressionOutput, docuforge_pdf::RenderError>>, QueueError> {
+    queue.submit(move || docuforge_pdf::compress_rasterized(&input, &output, quality))
+}

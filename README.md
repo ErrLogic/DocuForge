@@ -2,7 +2,7 @@
 
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
 processing. It supports PDF merging, splitting, selected-page extraction,
-and lossless compression. With PDFium installed, the desktop app can preview
+and lossless or lossy compression. With PDFium installed, the desktop app can preview
 PDF pages and the CLI can export a single page to PNG. The desktop app
 defaults to dark mode and offers a light theme.
 
@@ -126,6 +126,16 @@ unsupported.
 
 ```sh
 cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf optimized.pdf
+```
+
+For lossy compression, enable **Use lossy compression** and set JPEG quality
+from 1 to 100. This mode requires PDFium and supports documents of up to
+96 pages. A reduced result contains rasterized pages. Selectable text, links,
+annotations as interactive objects, and metadata are discarded. If the
+conversion does not save space, DocuForge writes the original bytes.
+
+```sh
+cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf smaller.pdf --lossy 70
 ```
 
 ### Preview a PDF or export a PNG

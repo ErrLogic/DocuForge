@@ -73,23 +73,29 @@ pub fn compress_pdf(input: &Path, output: &Path) -> Result<CompressionOutput, Co
         }
     }
 
+    save_smaller(&mut document, &bytes, output).map_err(|source| CompressionError::Output {
+        path: output.to_path_buf(),
+        source,
+    })
+}
+
+pub(super) fn save_smaller(
+    document: &mut lopdf::Document,
+    bytes: &[u8],
+    output: &Path,
+) -> io::Result<CompressionOutput> {
     let original_bytes = bytes.len() as u64;
     let output_bytes = write_new(output, |file| {
         document.save_to(file)?;
         let candidate_size = file.stream_position()?;
         if candidate_size >= original_bytes {
             file.rewind()?;
-            file.write_all(&bytes)?;
+            file.write_all(bytes)?;
             file.set_len(original_bytes)?;
             return Ok(original_bytes);
         }
         Ok(candidate_size)
-    })
-    .map_err(|source| CompressionError::Output {
-        path: output.to_path_buf(),
-        source,
     })?;
-
     Ok(CompressionOutput {
         original_bytes,
         output_bytes,
