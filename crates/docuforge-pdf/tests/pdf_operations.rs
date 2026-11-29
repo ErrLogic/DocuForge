@@ -376,3 +376,41 @@ fn exports_all_pages_in_a_new_numbered_png_directory() {
     assert_ne!(retry.directory, result.directory);
     assert!(result.directory.join("page-001.png").exists());
 }
+
+#[test]
+#[ignore = "requires PDFium 8125; set DOCUFORGE_PDFIUM to its absolute library path"]
+fn exports_jpeg_from_cli_and_from_an_existing_preview() {
+    use docuforge_pdf::PageImageFormat;
+
+    let directory = tempfile::tempdir().unwrap();
+    let source = directory.path().join("source.pdf");
+    fixture(&source, 250, b"1 0 0 rg 0 0 250 200 re f");
+    let output = directory.path().join("page.jpg");
+    let run = Command::new(env!("CARGO_BIN_EXE_docuforge-render"))
+        .args([&source, &output])
+        .args(["1", "--jpeg"])
+        .output()
+        .unwrap();
+    assert!(run.status.success(), "{:?}", run.stderr);
+    let preview = docuforge_pdf::render_page(&source, 1).unwrap();
+    let snapshot = directory.path().join("snapshot.jpg");
+    preview
+        .save_image(1, &snapshot, PageImageFormat::Jpeg)
+        .unwrap();
+
+    for path in [output, snapshot] {
+        let bytes = fs::read(&path).unwrap();
+        assert_eq!(
+            image::guess_format(&bytes).unwrap(),
+            image::ImageFormat::Jpeg
+        );
+        let raster = image::open(path).unwrap().to_rgb8();
+        assert_eq!(raster.dimensions(), (1000, 800));
+        let [red, green, blue] = raster.get_pixel(500, 400).0;
+        assert!(red > 230 && green < 25 && blue < 25);
+    }
+    let result =
+        docuforge_pdf::export_all_page_images(&source, directory.path(), PageImageFormat::Jpeg)
+            .unwrap();
+    assert!(result.directory.join("page-001.jpg").is_file());
+}

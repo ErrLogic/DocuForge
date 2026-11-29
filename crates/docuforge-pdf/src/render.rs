@@ -79,7 +79,7 @@ pub enum RenderError {
         actual: u32,
     },
     /// The combined PNG output exceeded its budget.
-    #[error("PNG export exceeds the combined output limit of 512 MiB")]
+    #[error("image export exceeds the combined output limit of 512 MiB")]
     OutputLimit,
     /// A destination could not be created.
     #[error("cannot write {path:?}: {source}")]
@@ -201,6 +201,47 @@ fn encode_png(image: &DynamicImage, page: u32) -> Result<Vec<u8>, RenderError> {
     Ok(png.into_inner())
 }
 
+/// Image encoding for PDF page exports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PageImageFormat {
+    /// Lossless PNG.
+    Png,
+    /// JPEG with quality 85.
+    Jpeg,
+}
+
+impl PageImageFormat {
+    /// The file extension used for page images.
+    pub const fn extension(self) -> &'static str {
+        match self {
+            Self::Png => "png",
+            Self::Jpeg => "jpg",
+        }
+    }
+
+    /// Human-readable name shown in the export action.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Png => "PNG",
+            Self::Jpeg => "JPEG",
+        }
+    }
+
+    fn encode(self, image: &DynamicImage, page: u32) -> Result<Vec<u8>, RenderError> {
+        if self == Self::Png {
+            return encode_png(image, page);
+        }
+        let mut data = Vec::new();
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut data, 85)
+            .encode_image(&image.to_rgb8())
+            .map_err(|error| RenderError::Render {
+                page,
+                reason: error.to_string(),
+            })?;
+        Ok(data)
+    }
+}
+
 /// The output folder and number of PNGs written in a batch.
 #[derive(Debug)]
 pub struct PageImages {
@@ -214,6 +255,15 @@ pub struct PageImages {
 ///
 /// The source is opened once. A failed batch removes its partial results.
 pub fn export_all_pages_png(input: &Path, destination: &Path) -> Result<PageImages, RenderError> {
+    export_all_page_images(input, destination, PageImageFormat::Png)
+}
+
+/// Export every page to the chosen format in a newly created subfolder.
+pub fn export_all_page_images(
+    input: &Path,
+    destination: &Path,
+    format: PageImageFormat,
+) -> Result<PageImages, RenderError> {
     const MAX_PAGES: u32 = 96;
     const MAX_BYTES: u64 = 512 * 1024 * 1024;
     with_pdf_pages(input, |_, pdf, total_pages| {
@@ -224,7 +274,10 @@ pub fn export_all_pages_png(input: &Path, destination: &Path) -> Result<PageImag
             });
         }
         let directory = tempfile::Builder::new()
-            .prefix("docuforge-png-")
+            .prefix(match format {
+                PageImageFormat::Png => "docuforge-png-",
+                PageImageFormat::Jpeg => "docuforge-jpeg-",
+            })
             .tempdir_in(destination)
             .map_err(|source| RenderError::Output {
                 path: destination.to_path_buf(),
@@ -233,13 +286,15 @@ pub fn export_all_pages_png(input: &Path, destination: &Path) -> Result<PageImag
         let mut bytes = 0;
         for page in 1..=total_pages {
             let raster = rasterize_page(pdf, page, total_pages, (PREVIEW_WIDTH, PREVIEW_HEIGHT))?;
-            let png = encode_png(&raster.image, page)?;
-            bytes += png.len() as u64;
+            let data = format.encode(&raster.image, page)?;
+            bytes += data.len() as u64;
             if bytes > MAX_BYTES {
                 return Err(RenderError::OutputLimit);
             }
-            let output = directory.path().join(format!("page-{page:03}.png"));
-            write_new(&output, |file| file.write_all(&png)).map_err(|source| {
+            let output = directory
+                .path()
+                .join(format!("page-{page:03}.{}", format.extension()));
+            write_new(&output, |file| file.write_all(&data)).map_err(|source| {
                 RenderError::Output {
                     path: output,
                     source,
@@ -258,14 +313,52 @@ pub fn export_page_png(input: &Path, page: u32, output: &Path) -> Result<(), Ren
     render_page(input, page)?.save_png(output)
 }
 
+/// Render and export one PDF page in the chosen format.
+pub fn export_page_image(
+    input: &Path,
+    page: u32,
+    output: &Path,
+    format: PageImageFormat,
+) -> Result<(), RenderError> {
+    with_pdf_pages(input, |_, pages, total_pages| {
+        let raster = rasterize_page(pages, page, total_pages, (PREVIEW_WIDTH, PREVIEW_HEIGHT))?;
+        let data = format.encode(&raster.image, page)?;
+        save_image_bytes(output, &data)
+    })
+}
+
 impl PagePreview {
     /// Write the already-rendered PNG without replacing an existing destination.
     pub fn save_png(&self, output: &Path) -> Result<(), RenderError> {
-        write_new(output, |file| file.write_all(&self.png)).map_err(|source| RenderError::Output {
-            path: output.to_path_buf(),
-            source,
-        })
+        save_image_bytes(output, &self.png)
     }
+
+    /// Write the already-rendered page in the requested image format.
+    pub fn save_image(
+        &self,
+        page: u32,
+        output: &Path,
+        format: PageImageFormat,
+    ) -> Result<(), RenderError> {
+        if format == PageImageFormat::Png {
+            return self.save_png(output);
+        }
+        let image =
+            image::load_from_memory_with_format(&self.png, ImageFormat::Png).map_err(|error| {
+                RenderError::Render {
+                    page,
+                    reason: error.to_string(),
+                }
+            })?;
+        save_image_bytes(output, &format.encode(&image, page)?)
+    }
+}
+
+fn save_image_bytes(output: &Path, data: &[u8]) -> Result<(), RenderError> {
+    write_new(output, |file| file.write_all(data)).map_err(|source| RenderError::Output {
+        path: output.to_path_buf(),
+        source,
+    })
 }
 
 fn load_pdfium() -> Result<Pdfium, RenderError> {

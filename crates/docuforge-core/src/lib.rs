@@ -4,7 +4,7 @@ use std::{ops::RangeInclusive, path::PathBuf};
 
 pub use docuforge_jobs::{JobEvent, JobQueue, QueueError};
 use docuforge_pdf::{ExtractError, MergeError};
-pub use docuforge_pdf::{PagePreview, PageSelection};
+pub use docuforge_pdf::{PageImageFormat, PagePreview, PageSelection};
 
 /// Status events for an accepted processing job.
 pub type JobEvents<T> = tokio::sync::mpsc::Receiver<JobEvent<T>>;
@@ -178,4 +178,25 @@ pub fn start_pdf_png_batch(
     destination: PathBuf,
 ) -> Result<JobEvents<Result<docuforge_pdf::PageImages, docuforge_pdf::RenderError>>, QueueError> {
     queue.submit(move || docuforge_pdf::export_all_pages_png(&input, &destination))
+}
+
+/// Write the displayed page in PNG or JPEG on the shared background worker.
+pub fn start_preview_image_export(
+    queue: &JobQueue,
+    preview: std::sync::Arc<PagePreview>,
+    page: u32,
+    output: PathBuf,
+    format: PageImageFormat,
+) -> Result<JobEvents<Result<(), docuforge_pdf::RenderError>>, QueueError> {
+    queue.submit(move || preview.save_image(page, &output, format))
+}
+
+/// Export every page in the requested image format on the background worker.
+pub fn start_pdf_image_batch(
+    queue: &JobQueue,
+    input: PathBuf,
+    destination: PathBuf,
+    format: PageImageFormat,
+) -> Result<JobEvents<Result<docuforge_pdf::PageImages, docuforge_pdf::RenderError>>, QueueError> {
+    queue.submit(move || docuforge_pdf::export_all_page_images(&input, &destination, format))
 }

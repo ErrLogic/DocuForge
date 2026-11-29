@@ -3,8 +3,8 @@ use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use dioxus::prelude::*;
 use docuforge_core::{
-    JobQueue, PagePreview, PageSelection, start_pdf_png_batch, start_pdf_preview,
-    start_pdf_selection, start_preview_export,
+    JobQueue, PageImageFormat, PagePreview, PageSelection, start_pdf_image_batch,
+    start_pdf_preview, start_pdf_selection, start_preview_image_export,
 };
 use rfd::AsyncFileDialog;
 
@@ -27,6 +27,7 @@ pub fn PreviewPanel() -> Element {
     let mut source = use_signal(|| None::<PathBuf>);
     let mut preview = use_signal(|| None::<Preview>);
     let mut selected_pages = use_signal(BTreeMap::<u32, String>::new);
+    let mut format = use_signal(|| PageImageFormat::Png);
     let mut busy = use_signal(|| false);
     let mut status = use_signal(OutputStatus::default);
     let queue = use_context::<JobQueue>();
@@ -119,6 +120,15 @@ pub fn PreviewPanel() -> Element {
                             },
                             "Next"
                         }
+                        label { class: "preview-format",
+                            "Export format"
+                            select {
+                                value: format().extension(), disabled: busy(),
+                                onchange: move |event| format.set(if event.value() == "jpg" { PageImageFormat::Jpeg } else { PageImageFormat::Png }),
+                                option { value: "png", "PNG" }
+                                option { value: "jpg", "JPEG" }
+                            }
+                        }
                         button {
                             r#type: "button", class: "button secondary",
                             disabled: busy(),
@@ -127,17 +137,19 @@ pub fn PreviewPanel() -> Element {
                                 async move {
                                     if *busy.peek() { return; }
                                     let Some((page, rendered)) = preview.peek().as_ref().map(|item| (item.page, Arc::clone(&item.rendered))) else { return };
+                                    let encoding = *format.peek();
+                                    let extension = encoding.extension();
                                     busy.set(true);
                                     if let Some(file) = AsyncFileDialog::new()
-                                        .set_title("Save PDF page as PNG")
-                                        .set_file_name(format!("page-{page}.png"))
-                                        .add_filter("PNG image", &["png"])
+                                        .set_title("Save PDF page image")
+                                        .set_file_name(format!("page-{page}.{extension}"))
+                                        .add_filter("Page image", &[extension])
                                         .save_file().await
                                     {
                                         let output = file.path().to_owned();
                                         status.set(OutputStatus::Working("Queued"));
-                                        let events = start_preview_export(&queue, rendered, output.clone());
-                                        let result = wait_for_job(events, status, "Writing PNG…", |()| {
+                                        let events = start_preview_image_export(&queue, rendered, page, output.clone(), encoding);
+                                        let result = wait_for_job(events, status, "Writing page image…", |()| {
                                             format!("Saved page {page} to {}.", output.display())
                                         }).await;
                                         status.set(result);
@@ -145,7 +157,7 @@ pub fn PreviewPanel() -> Element {
                                     busy.set(false);
                                 }
                             },
-                            "Save PNG"
+                            "Save {format().label()}"
                         }
                         button {
                             r#type: "button", class: "button secondary",
@@ -157,12 +169,12 @@ pub fn PreviewPanel() -> Element {
                                     let Some(path) = source.peek().clone() else { return; };
                                     busy.set(true);
                                     if let Some(folder) = AsyncFileDialog::new()
-                                        .set_title("Choose the destination for PNG images")
+                                        .set_title("Choose the destination for page images")
                                         .pick_folder().await
                                     {
                                         status.set(OutputStatus::Working("Queued"));
-                                        let events = start_pdf_png_batch(&queue, path, folder.path().to_owned());
-                                        let result = wait_for_job(events, status, "Exporting pages as PNG…", |result| {
+                                        let events = start_pdf_image_batch(&queue, path, folder.path().to_owned(), *format.peek());
+                                        let result = wait_for_job(events, status, "Exporting page images…", |result| {
                                             let unit = if result.pages == 1 { "image" } else { "images" };
                                             format!("Saved {} {unit} to {}.", result.pages, result.directory.display())
                                         }).await;
@@ -171,7 +183,7 @@ pub fn PreviewPanel() -> Element {
                                     busy.set(false);
                                 }
                             },
-                            "Save all as PNG"
+                            "Save all as {format().label()}"
                         }
                         button {
                             r#type: "button", class: "button secondary",

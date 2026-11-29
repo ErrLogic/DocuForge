@@ -3,7 +3,7 @@
 DocuForge is an offline-first desktop toolkit for PDF, image, and document
 processing. It supports PDF merging, splitting, selected-page extraction,
 and lossless or lossy compression. With PDFium installed, the desktop app can preview
-PDF pages and the CLI can export pages to PNG. The desktop app
+PDF pages and the CLI can export pages to PNG or JPEG. The desktop app
 defaults to dark mode and offers a light theme.
 
 ## Development
@@ -138,13 +138,13 @@ conversion does not save space, DocuForge writes the original bytes.
 cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf smaller.pdf --lossy 70
 ```
 
-### Preview a PDF or export a PNG
+### Preview a PDF or export an image
 
 **Preview PDF** opens one page at a time with **Previous** and **Next** controls.
 Use **Select page** to add up to 128 pages to the thumbnail tray, then select
 **Save selected as PDF** to extract them in source order.
-Select **Save PNG** to export the displayed page or **Save all as PNG** to
-create a new subfolder with numbered images. The CLI supports both modes. Both use the same renderer and fit the
+Choose PNG or JPEG as the export format, then save the displayed page or
+all pages to a new numbered subfolder. JPEG uses quality 85. Both use the same renderer and fit the
 page within 1000 × 1300 pixels while preserving its aspect ratio.
 
 1. Obtain the PDFium Chromium 8125 library for your OS and CPU. Use the non-V8
@@ -158,6 +158,7 @@ page within 1000 × 1300 pixels while preserving its aspect ratio.
 export DOCUFORGE_PDFIUM=/absolute/path/to/libpdfium.so
 cargo run --locked -p docuforge-pdf --bin docuforge-render -- input.pdf page.png 2
 cargo run --locked -p docuforge-pdf --bin docuforge-render -- input.pdf output-folder --all
+cargo run --locked -p docuforge-pdf --bin docuforge-render -- input.pdf page.jpg 2 --jpeg
 cargo test --locked -p docuforge-pdf --test pdf_operations rasterizes_the_requested_page -- --ignored
 ```
 
@@ -245,7 +246,7 @@ permissions after extraction:
 chmod +x docuforge docuforge-merge docuforge-extract docuforge-split docuforge-compress docuforge-render docuforge-image-convert docuforge-image-batch docuforge-image-info docuforge-images-to-pdf docuforge-document-to-pdf
 ```
 
-The desktop app requires the system WebView runtime. Preview and PNG export
+The desktop app requires the system WebView runtime. Preview and PDF image export
 require the separately installed PDFium library.
 
 
