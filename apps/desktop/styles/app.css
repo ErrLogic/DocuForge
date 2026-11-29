@@ -441,3 +441,32 @@ button:active:enabled { transform: translateY(1px); }
 .image-details dd { margin: 0; }
 
 .image-pdf-button { width: 100%; margin-top: .5rem; }
+
+.preview-selection {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+}
+
+.thumbnail-tray {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: 0;
+    list-style: none;
+}
+
+.thumbnail {
+    display: grid;
+    justify-items: center;
+    gap: .3rem;
+    padding: .35rem;
+    min-width: 3rem;
+    border: 1px solid var(--border);
+    border-radius: .45rem;
+    background: var(--surface-raised);
+    font-size: .75rem;
+}
+
+.thumbnail:hover:enabled { background: var(--tint); }
+.thumbnail img { width: 2.5rem; height: 3.25rem; object-fit: contain; }

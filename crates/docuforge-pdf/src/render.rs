@@ -21,6 +21,8 @@ static PDFIUM: Mutex<Option<Pdfium>> = Mutex::new(None);
 pub struct PagePreview {
     /// Encoded PNG bytes.
     pub png: Vec<u8>,
+    /// A small PNG for the visual selection tray.
+    pub thumbnail_png: Vec<u8>,
     /// Number of pages in the source PDF.
     pub total_pages: u32,
 }
@@ -97,7 +99,13 @@ pub fn render_page(input: &Path, page: u32) -> Result<PagePreview, RenderError> 
     with_pdf_pages(input, |_, pages, total_pages| {
         let raster = rasterize_page(pages, page, total_pages, (PREVIEW_WIDTH, PREVIEW_HEIGHT))?;
         let png = encode_png(&raster.image, page)?;
-        Ok(PagePreview { png, total_pages })
+        let thumbnail = raster.image.thumbnail(132, 168);
+        let thumbnail_png = encode_png(&thumbnail, page)?;
+        Ok(PagePreview {
+            png,
+            thumbnail_png,
+            total_pages,
+        })
     })
 }
 

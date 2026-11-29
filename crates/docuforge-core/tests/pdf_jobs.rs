@@ -188,6 +188,7 @@ fn exports_the_rendered_snapshot_without_overwriting() {
     let output = directory.path().join("snapshot.png");
     let rendered = Arc::new(PagePreview {
         png: vec![137, 80, 78, 71, 13, 10, 26, 10],
+        thumbnail_png: Vec::new(),
         total_pages: 1,
     });
     Builder::new_current_thread()

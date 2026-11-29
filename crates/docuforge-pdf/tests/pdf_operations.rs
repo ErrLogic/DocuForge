@@ -268,6 +268,8 @@ fn rasterizes_the_requested_page_and_exports_png_without_overwriting() {
 
     let preview = docuforge_pdf::render_page(&source, 1).unwrap();
     assert_eq!(preview.total_pages, 2);
+    let thumb = image::load_from_memory(&preview.thumbnail_png).unwrap();
+    assert_eq!((thumb.width(), thumb.height()), (132, 106));
     let first = image::load_from_memory(&preview.png).unwrap().to_rgb8();
     assert_eq!(
         *first.get_pixel(first.width() / 2, first.height() / 2),

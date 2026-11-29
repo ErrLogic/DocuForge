@@ -141,6 +141,8 @@ cargo run --locked -p docuforge-pdf --bin docuforge-compress -- input.pdf smalle
 ### Preview a PDF or export a PNG
 
 **Preview PDF** opens one page at a time with **Previous** and **Next** controls.
+Use **Select page** to add up to 128 pages to the thumbnail tray, then select
+**Save selected as PDF** to extract them in source order.
 Select **Save PNG** to export the displayed page or **Save all as PNG** to
 create a new subfolder with numbered images. The CLI supports both modes. Both use the same renderer and fit the
 page within 1000 × 1300 pixels while preserving its aspect ratio.
