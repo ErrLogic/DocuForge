@@ -8,10 +8,14 @@ mod components;
 
 #[cfg(feature = "desktop")]
 fn main() {
-    use dioxus::desktop::{Config, WindowBuilder};
+    use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
+
+    let window = WindowBuilder::new()
+        .with_title("DocuForge")
+        .with_inner_size(LogicalSize::new(1120.0, 720.0));
 
     dioxus::LaunchBuilder::desktop()
-        .with_cfg(Config::new().with_window(WindowBuilder::new().with_title("DocuForge")))
+        .with_cfg(Config::new().with_window(window))
         .launch(app::App);
 }
 

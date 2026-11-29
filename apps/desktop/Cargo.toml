@@ -5,6 +5,7 @@ edition.workspace = true
 publish = false
 
 [dependencies]
+base64.workspace = true
 dioxus.workspace = true
 docuforge-core.workspace = true
 rfd.workspace = true

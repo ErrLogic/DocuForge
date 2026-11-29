@@ -1,0 +1,16 @@
+[package]
+name = "docuforge-document"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+lopdf.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+ttf-parser.workspace = true
+pulldown-cmark.workspace = true
+cfb.workspace = true
+zip.workspace = true
+url.workspace = true
+process-wrap.workspace = true

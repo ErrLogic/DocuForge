@@ -6,6 +6,7 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -22,11 +23,11 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install stable Rust
         run: rustup toolchain install stable --profile minimal --component rustfmt --component clippy
-      - name: Install Linux desktop dependencies
+      - name: Install Linux desktop and office dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev libreoffice-writer
       - name: Check formatting
         run: cargo fmt --all -- --check
       - name: Check workspace
@@ -35,10 +36,15 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Test workspace
         run: cargo test --locked --workspace
+      - name: Test LibreOffice conversion
+        if: runner.os == 'Linux'
+        env:
+          DOCUFORGE_LIBREOFFICE: /usr/bin/soffice
+        run: cargo test --locked -p docuforge-document --test conversion converts_office_documents_using_libreoffice_writer -- --ignored
       - name: Build desktop
         run: cargo build --locked --release -p docuforge
-      - name: Build PDF merge command
-        run: cargo build --locked --release -p docuforge-pdf --bin docuforge-merge
+      - name: Build command-line tools
+        run: cargo build --locked --release -p docuforge-pdf -p docuforge-image -p docuforge-document --bins
       - name: Upload smoke-test binaries
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -47,3 +53,12 @@ jobs:
           path: |
             target/release/docuforge${{ runner.os == 'Windows' && '.exe' || '' }}
             target/release/docuforge-merge${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-extract${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-split${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-compress${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-render${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-image-convert${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-image-batch${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-image-info${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-images-to-pdf${{ runner.os == 'Windows' && '.exe' || '' }}
+            target/release/docuforge-document-to-pdf${{ runner.os == 'Windows' && '.exe' || '' }}

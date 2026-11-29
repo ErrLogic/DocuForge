@@ -2,7 +2,9 @@
 members = [
     "apps/desktop",
     "crates/docuforge-core",
+    "crates/docuforge-document",
     "crates/docuforge-jobs",
+    "crates/docuforge-image",
     "crates/docuforge-pdf",
 ]
 resolver = "3"
@@ -19,5 +21,17 @@ thiserror = "2"
 tokio = { version = "1", features = ["rt", "sync"] }
 rfd = { version = "0.17.2", default-features = false, features = ["xdg-portal"] }
 docuforge-core = { path = "crates/docuforge-core" }
+docuforge-document = { path = "crates/docuforge-document" }
+docuforge-image = { path = "crates/docuforge-image" }
 docuforge-jobs = { path = "crates/docuforge-jobs" }
 docuforge-pdf = { path = "crates/docuforge-pdf" }
+
+pdfium-render = { version = "=0.9.6", default-features = false, features = ["pdfium_8125", "image_025", "thread_safe"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif"] }
+base64 = "0.22"
+ttf-parser = "0.25"
+pulldown-cmark = { version = "0.13", default-features = false }
+cfb = "0.7"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+url = "2"
+process-wrap = { version = "10", default-features = false, features = ["std", "process-group", "job-object"] }
