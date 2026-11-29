@@ -82,6 +82,9 @@ button:focus-visible, a:focus-visible {
     display: flex;
     flex-direction: column;
     gap: 2.25rem;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 1.4rem 1rem 1.2rem;
     background: var(--sidebar);
     border-inline-end: 1px solid var(--border);
