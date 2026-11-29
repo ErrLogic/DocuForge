@@ -149,3 +149,12 @@ pub fn start_text_to_pdf(
 ) -> Result<JobEvents<Result<usize, docuforge_document::DocumentError>>, QueueError> {
     queue.submit(move || docuforge_document::text_to_pdf(&input, &output))
 }
+
+/// Convert a supported document to PDF on the shared background worker.
+pub fn start_document_conversion(
+    queue: &JobQueue,
+    input: PathBuf,
+    output: PathBuf,
+) -> Result<JobEvents<Result<usize, docuforge_document::DocumentError>>, QueueError> {
+    queue.submit(move || docuforge_document::convert_document(&input, &output))
+}

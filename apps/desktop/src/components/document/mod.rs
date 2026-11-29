@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use dioxus::prelude::*;
-use docuforge_core::{JobQueue, start_text_to_pdf};
+use docuforge_core::{JobQueue, start_document_conversion};
 use rfd::AsyncFileDialog;
 
 use crate::components::common::{Glyph, Icon, JobFeedback, OutputStatus, ToolHero, wait_for_job};
@@ -19,7 +19,7 @@ pub fn DocumentPanel() -> Element {
             ToolHero {
                 title_id: "document-title",
                 title: "Document to PDF",
-                description: "Save a UTF-8 text document as a searchable PDF.",
+                description: "Save a TXT or Markdown document as a searchable PDF.",
                 glyph: Glyph::File,
             }
             div { class: "merge-layout",
@@ -30,14 +30,14 @@ pub fn DocumentPanel() -> Element {
                         onclick: move |_| async move {
                             if *busy.peek() { return; }
                             busy.set(true);
-                            if let Some(file) = AsyncFileDialog::new().add_filter("Plain text", &["txt"]).pick_file().await {
+                            if let Some(file) = AsyncFileDialog::new().add_filter("Text documents", &["txt", "md", "markdown"]).pick_file().await {
                                 source.set(Some(file.path().to_owned()));
                                 status.set(OutputStatus::Idle);
                             }
                             busy.set(false);
                         },
                         Icon { glyph: Glyph::File }
-                        if input.is_some() { "Change document" } else { "Choose TXT" }
+                        if input.is_some() { "Change document" } else { "Choose document" }
                     }
                     if let Some(file) = input.as_ref() {
                         p { class: "source-name", title: "{file.display()}",
@@ -66,7 +66,7 @@ pub fn DocumentPanel() -> Element {
                                 {
                                     let output = file.path().to_owned();
                                     status.set(OutputStatus::Working("Queued"));
-                                    let events = start_text_to_pdf(&queue, input, output.clone());
+                                    let events = start_document_conversion(&queue, input, output.clone());
                                     let result = wait_for_job(events, status, "Creating PDF pages…", |pages| {
                                         let unit = if pages == 1 { "page" } else { "pages" };
                                         format!("Saved {pages} {unit} to {}.", output.display())

@@ -1,5 +1,8 @@
 //! Local document conversion.
 
+mod markdown;
+pub use markdown::markdown_to_pdf;
+
 use std::{
     fmt::Write as _,
     fs::{self, File},
@@ -62,6 +65,22 @@ pub enum DocumentError {
 pub fn text_to_pdf(input: &Path, output: &Path) -> Result<usize, DocumentError> {
     let text = read_text(input)?;
     write_text_pdf(&text, output)
+}
+
+/// Convert UTF-8 TXT or Markdown selected by its filename extension.
+pub fn convert_document(input: &Path, output: &Path) -> Result<usize, DocumentError> {
+    let extension = input
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default();
+    match extension.to_ascii_lowercase().as_str() {
+        "txt" => text_to_pdf(input, output),
+        "md" | "markdown" => markdown_to_pdf(input, output),
+        _ => Err(DocumentError::Input {
+            path: input.to_path_buf(),
+            reason: "choose a UTF-8 TXT or Markdown document".into(),
+        }),
+    }
 }
 
 fn read_text(input: &Path) -> Result<String, DocumentError> {

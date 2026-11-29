@@ -35,3 +35,24 @@ fn rejects_unusable_text_without_publishing() {
         assert!(!output.exists());
     }
 }
+
+#[test]
+fn converts_markdown_structure_without_including_remote_addresses_or_html() {
+    let directory = tempfile::tempdir().unwrap();
+    let input = directory.path().join("notes.md");
+    let output = directory.path().join("notes.pdf");
+    fs::write(
+        &input,
+        "# Meeting notes\n\nRead [the guide](https://example.invalid/file).\n\n1. First item\n2. Second item\n\n```\ncode_sample()\n```\n\n<div>hidden HTML</div>\n",
+    ).unwrap();
+    docuforge_document::convert_document(&input, &output).unwrap();
+    let pdf = lopdf::Document::load(output).unwrap();
+    let text = pdf.extract_text(&[1]).unwrap();
+    assert!(text.contains("Meeting notes"));
+    assert!(text.contains("the guide"));
+    assert!(text.contains("1. First item"));
+    assert!(text.contains("2. Second item"));
+    assert!(text.contains("code_sample()"));
+    assert!(!text.contains("example.invalid"));
+    assert!(!text.contains("hidden HTML"));
+}

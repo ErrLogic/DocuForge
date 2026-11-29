@@ -188,12 +188,14 @@ displayed order, with transparency composited onto white.
 cargo run --locked -p docuforge-image --bin docuforge-images-to-pdf -- album.pdf first.png second.jpg
 ```
 
-### Convert plain text to PDF
+### Convert plain text or Markdown to PDF
 
-Open **Document to PDF**, choose a UTF-8 TXT file, and select **Convert and save**.
+Open **Document to PDF**, choose a UTF-8 TXT or Markdown file, and select **Convert and save**.
 DocuForge wraps long lines and creates searchable text using the embedded
 DejaVu Sans Mono font. Unsupported glyphs produce an error. Complex scripts
 that require shaping or bidirectional layout are outside the supported layout.
+Markdown uses a text-oriented layout with headings, lists, paragraphs, and
+code. Raw HTML is omitted and external resources are never fetched.
 
 ```sh
 cargo run --locked -p docuforge-document --bin docuforge-document-to-pdf -- notes.txt notes.pdf

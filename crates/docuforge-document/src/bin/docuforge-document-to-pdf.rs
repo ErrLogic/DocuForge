@@ -3,10 +3,10 @@ use std::{env, path::Path, process::ExitCode};
 fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let [input, output] = args.as_slice() else {
-        eprintln!("Usage: docuforge-document-to-pdf INPUT.txt OUTPUT.pdf");
+        eprintln!("Usage: docuforge-document-to-pdf INPUT.txt|INPUT.md OUTPUT.pdf");
         return ExitCode::FAILURE;
     };
-    match docuforge_document::text_to_pdf(Path::new(input), Path::new(output)) {
+    match docuforge_document::convert_document(Path::new(input), Path::new(output)) {
         Ok(pages) => {
             println!("Saved {pages} pages.");
             ExitCode::SUCCESS
